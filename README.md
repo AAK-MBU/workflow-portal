@@ -49,6 +49,9 @@ pov2-bff ──psycopg──> pov2-postgres (grupper, oversigter, app_user)
 | `POST /bff/cases/{system}/{case_id}/workflows` (`{workflow, formData?}`; 422 med `extraErrors` ved ugyldig startformular) | `POST /api/v2/cases/{system}/{case_id}/runs` |
 | `POST /bff/cases/{system}/{case_id}/actions` (`{ref, formData}`) | `POST /api/v2/actions/execute` |
 | `POST /bff/cases/{system}/{case_id}/runs/{step_run}/rerun` | `POST /api/v2/step-runs/{id}/rerun` |
+| `GET /bff/runs/{run}` (ét forløb til forløbsvisningen) | `GET /api/v2/runs/{run}` |
+| `POST /bff/runs/{run}/actions` (`{ref, formData}`) | `POST /api/v2/actions/execute` |
+| `POST /bff/runs/{run}/steps/{step_run}/rerun` | `POST /api/v2/step-runs/{id}/rerun` |
 | `GET`/`POST /bff/me/cases` (søgning kun i POST-body) | `GET /api/v2/cases`, `GET /api/v2/me/access` og `GET /api/v2/runs/{id}` for tildelte runs |
 
 Alle URL'er, BFF'en returnerer, er relative. Fejl fra API'et giver 502 med
@@ -69,7 +72,8 @@ via facets), `metadata_columns` (`label`, `data`, `mask`, `is_copyable`, `is_sor
 
 ## Frontend
 
-- `/`: Mine sager (søgning, sider, enhed, status) og Tildelte forløb.
+- `/`: Mine sager (søgning, sider, enhed, status) og Tildelte forløb. Et tildelt forløb åbner i
+  forløbsvisningen, en modal med fakta og steps. Den har sin egen adresse, `/?run=<id>`.
 - `/cases/{system}/{case_ref}`: sagen, runs pr. workflowtype med de samme step-cirkler,
   step-popup og views som oversigten, startknapper og "Se i oversigten", når en oversigt med
   netop den workflowtype findes.

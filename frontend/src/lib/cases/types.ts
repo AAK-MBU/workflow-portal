@@ -24,10 +24,12 @@ export type CaseRun = {
 	meta?: Record<string, unknown>;
 	case_system?: string | null;
 	case_id?: string | null;
-	case_url?: string;
 	/** Case page only: aligned to the group's step columns (null = run lacks that step). */
 	steps?: (StepCell | null)[];
 };
+
+/** One run with its steps, opened without the case page. */
+export type RunView = { run: Omit<CaseRun, 'steps'> & { steps: StepCell[] }; urls: { actions: string } };
 
 export type WorkflowType = { key: string; label: string; process_id: number };
 

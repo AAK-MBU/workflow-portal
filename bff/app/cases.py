@@ -1,4 +1,4 @@
-"""Case page and "Mine sager" (front page).
+"""Case page, one run (the run view) and "Mine sager" (front page).
 
 | Route                                         | Role in the BFF     | API call                                  |
 |-----------------------------------------------|---------------------|-------------------------------------------|
@@ -7,6 +7,9 @@
 | POST /bff/cases/{system}/{case_id}/workflows  | PROCESS_STEP_RUNNER | POST /api/v2/cases/{system}/{case_id}/runs |
 | POST /bff/cases/{system}/{case_id}/actions    | PROCESS_STEP_RUNNER | POST /api/v2/actions/execute              |
 | POST /bff/cases/{system}/{case_id}/runs/{step_run}/rerun | PROCESS_STEP_RUNNER | POST /api/v2/step-runs/{id}/rerun |
+| GET  /bff/runs/{run}                          | logged in           | GET /api/v2/runs/{run}                    |
+| POST /bff/runs/{run}/actions                  | PROCESS_STEP_RUNNER | POST /api/v2/actions/execute              |
+| POST /bff/runs/{run}/steps/{step_run}/rerun   | PROCESS_STEP_RUNNER | POST /api/v2/step-runs/{id}/rerun         |
 | GET/POST /bff/me/cases                        | logged in           | GET /api/v2/cases + GET /api/v2/me/access |
 
 Search in Mine sager arrives in the POST body only (R9).
@@ -54,9 +57,8 @@ def _case_step_rerun(case_system: str, case_id: str):
     return lambda step_run_id: f"/bff/cases/{case_system}/{case_id}/runs/{step_run_id}/rerun"
 
 
-def _format_run(run: dict, user: CurrentUser, case_system: str, case_id: str) -> dict:
+def _format_run(run: dict, user: CurrentUser, rerun) -> dict:
     out = {k: v for k, v in run.items() if k != "steps"}
-    rerun = _case_step_rerun(case_system, case_id)
     steps = sorted((s for s in run.get("steps") or [] if isinstance(s, dict)), key=lambda s: s.get("step_index") or 0)
     out["steps"] = [step_cell(s, user, rerun) for s in steps]
     return out
@@ -125,7 +127,7 @@ async def case_page(
     page = await client.runs(
         to_params({"case_system": case_system, "case_id": case_id, "size": CASE_RUNS_LIMIT})
     )
-    runs = [_format_run(r, user, case_system, case_id) for r in iter_items(page)]
+    runs = [_format_run(r, user, _case_step_rerun(case_system, case_id)) for r in iter_items(page)]
     groups = _group_runs(runs, workflows)
     links = _overview_links(db, user)
     for g in groups:
@@ -169,6 +171,37 @@ async def case_rerun(
 ) -> Any:
     _check_segment(case_system, "case system")
     _check_segment(case_id, "case")
+    return await ApiClient(user.az_ident).rerun(step_run)
+
+
+@router.get("/runs/{run}")
+async def run_view(run: int, user: CurrentUser = Depends(get_user)) -> dict:
+    """One run with its steps, for a user who opens it without the case page.
+    404 from the API when the run is not visible to the user."""
+    data = await ApiClient(user.az_ident).run(run, action="get-run-view")
+    if not isinstance(data, dict):
+        raise UpstreamError(200, "unexpected run response")
+    out = _format_run(data, user, lambda step_run_id: f"/bff/runs/{run}/steps/{step_run_id}/rerun")
+    return {"run": out, "urls": {"actions": f"/bff/runs/{run}/actions"}}
+
+
+@router.post("/runs/{run}/actions")
+async def run_actions(
+    run: int,
+    req: ActionRequest,
+    user: CurrentUser = Depends(require_roles(UserRole.PROCESS_STEP_RUNNER)),
+) -> Any:
+    """Buttons in the run view. The signed ``ref`` names the run and the step, and the
+    API checks that the user may act on it."""
+    return await execute_action(ApiClient(user.az_ident), req)
+
+
+@router.post("/runs/{run}/steps/{step_run}/rerun")
+async def run_rerun(
+    run: int,
+    step_run: int,
+    user: CurrentUser = Depends(require_roles(UserRole.PROCESS_STEP_RUNNER)),
+) -> Any:
     return await ApiClient(user.az_ident).rerun(step_run)
 
 
@@ -230,10 +263,7 @@ async def _assigned_runs(client: ApiClient) -> dict:
         sources = ((res.get("access") or {}).get("sources")) or []
         if "case" in sources:
             continue
-        res = {k: v for k, v in res.items() if k != "steps"}
-        if res.get("case_system") and res.get("case_id"):
-            res["case_url"] = case_path(res["case_system"], res["case_id"])
-        runs.append(res)
+        runs.append({k: v for k, v in res.items() if k != "steps"})
     return {"runs": runs, "truncated": truncated}
 
 

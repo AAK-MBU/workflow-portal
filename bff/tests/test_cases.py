@@ -131,11 +131,33 @@ def test_my_cases_with_assigned_runs(as_user, api):
     assert d["cases"]["items"][0]["url"] == "/cases/sbsys/C1"
     assert [run["id"] for run in d["assigned"]["runs"]] == [7]
     assert "steps" not in d["assigned"]["runs"][0]
-    assert d["assigned"]["runs"][0]["case_url"] == "/cases/sbsys/C7"
     assert d["enheder"] == ["Skole A", "Skole D"]
     p = dict(params_of(cases.calls.last))
     assert p == {"q": "26-0", "enhed": "Skole A", "page": "2", "size": "20"}
     assert dict(params_of(facets.calls.last)) == {"field": "meta.enhed"}
+
+
+def test_run_view_has_steps_and_buttons_for_the_run(as_user, api):
+    step = {"id": 70, "step_id": 1, "step_index": 0, "name": "PUF", "status": "failed", "can_rerun": True,
+            "action_element": {"title": "PUF", "actions": [{"ref": "r", "label": "Åbn opgave", "expects": "view"}]}}
+    api.get("/api/v2/runs/7").respond(json={"id": 7, "process_name": "Sprog+", "status": "running", "steps": [step]})
+    body = as_user("az90021").get("/bff/runs/7").json()
+    assert body["urls"] == {"actions": "/bff/runs/7/actions"}
+    assert body["run"]["process_name"] == "Sprog+"
+    assert body["run"]["steps"][0]["rerun_url"] == "/bff/runs/7/steps/70/rerun"
+    assert body["run"]["steps"][0]["action_element"]["actions"][0]["ref"] == "r"
+
+
+def test_run_view_404_when_not_visible(as_user, api):
+    api.get("/api/v2/runs/7").respond(404, json={"detail": "Process run not found"})
+    assert as_user("az90002").get("/bff/runs/7").status_code == 404
+
+
+def test_run_view_action_is_sent_to_the_api(as_user, api):
+    route = api.post("/api/v2/actions/execute").respond(json={"type": "close", "message": "Opgaven er sendt."})
+    response = as_user("az90021").post("/bff/runs/7/actions", json={"ref": "r", "formData": {"a": 1}})
+    assert response.json() == {"type": "close", "message": "Opgaven er sendt."}
+    assert route.called
 
 
 def test_my_cases_get_has_no_search(as_user, api):
