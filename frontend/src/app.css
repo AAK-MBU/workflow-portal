@@ -1,0 +1,127 @@
+@import 'tailwindcss';
+
+/* Dark mode follows the system, as in 1.0. */
+
+:root {
+	--step-min-width: 96px; /* K1.4: three times the 32px step icon */
+}
+
+body {
+	@apply bg-white text-gray-950 dark:bg-gray-950 dark:text-white;
+}
+
+/* K1.3: metadata columns as wide as their content, step columns share the rest. */
+.ov-table th.meta,
+.ov-table td.meta {
+	width: 1%;
+	white-space: nowrap;
+	text-align: left;
+}
+.ov-table th.step,
+.ov-table td.step {
+	min-width: var(--step-min-width);
+	text-align: center;
+}
+
+/* K1.6: one unbroken line under each row, also through the sticky column. */
+.ov-table th,
+.ov-table td {
+	border-bottom: 1px solid var(--color-neutral-300);
+}
+.ov-table th {
+	font-weight: 400;
+}
+@media (prefers-color-scheme: dark) {
+	.ov-table th,
+	.ov-table td {
+		border-bottom-color: var(--color-neutral-800);
+	}
+}
+.ov-table tbody tr:last-child td {
+	border-bottom: 0;
+}
+
+/* K1.4: the first column stays put when scrolling sideways (no vertical line). */
+.ov-table .sticky-col {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	background: var(--color-white);
+}
+.ov-table thead .sticky-col {
+	background: var(--color-gray-200);
+	z-index: 3;
+}
+.ov-table tbody tr:hover .sticky-col {
+	background: var(--color-neutral-100);
+}
+@media (prefers-color-scheme: dark) {
+	.ov-table .sticky-col {
+		background: var(--color-gray-950);
+	}
+	.ov-table thead .sticky-col,
+	.ov-table tbody tr:hover .sticky-col {
+		background: var(--color-gray-800);
+	}
+}
+
+/* K1.5: normal case, bottom aligned, at most two balanced lines, then … */
+.th-label {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	text-wrap: balance;
+	overflow-wrap: break-word;
+	white-space: normal;
+	text-transform: none;
+}
+
+/* K1.7: the copy icon on row hover, keyboard focus, and always without hover. */
+.copy-btn {
+	opacity: 0;
+	transition: opacity 0.12s;
+}
+tr:hover .copy-btn,
+.copy-btn:focus-visible,
+.copy-btn.is-copied {
+	opacity: 1;
+}
+@media (hover: none) {
+	.copy-btn {
+		opacity: 1;
+	}
+}
+
+/* Step popup: native popover anchored to the step (CSS anchor positioning, as in 1.0). */
+.step-information-popover {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	inset: auto;
+	top: anchor(bottom);
+	justify-self: anchor-center;
+	position-area: bottom;
+	position-try-fallbacks: flip-block, flip-inline;
+}
+@supports not (top: anchor(bottom)) {
+	.step-information-popover {
+		inset: 20vh auto auto 50%;
+		transform: translateX(-50%);
+	}
+}
+
+[popovertarget]:has(+ div:popover-open) > span,
+td.step:has([popover]:popover-open) [popovertarget] > span {
+	outline: 2px solid var(--color-violet-600);
+	outline-offset: 2px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+	outline: 2px solid var(--color-violet-500);
+	outline-offset: 2px;
+}

@@ -1,0 +1,18 @@
+import { getContext, setContext } from 'svelte';
+import type { Json, UiSchema } from '../core/utils';
+
+export interface FormContext {
+	readonly idPrefix: string;
+	readonly disabled: boolean;
+	readonly rootUi: UiSchema;
+	setValue(path: string[], value: Json): void;
+}
+
+const KEY = Symbol('pov2-forms');
+
+export const setFormContext = (ctx: FormContext) => setContext(KEY, ctx);
+export const getFormContext = () => getContext<FormContext>(KEY);
+
+export function fieldId(prefix: string, path: string[]): string {
+	return `${prefix}-${path.map((p) => String(p).replace(/[^A-Za-z0-9_-]/g, '_')).join('__') || 'root'}`;
+}
