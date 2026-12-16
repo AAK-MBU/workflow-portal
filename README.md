@@ -80,6 +80,19 @@ via facets), `metadata_columns` (`label`, `data`, `mask`, `is_copyable`, `is_sor
   (`JsonForm.svelte` med `{schema, uiSchema, formData (bindable), extraErrors, disabled}` og
   `toSubmitData(schema, uiSchema, formData)`).
 
+## Images
+
+`.github/workflows/docker-publish.yml` bygger `ghcr.io/aak-mbu/workflow-portal-bff` og
+`ghcr.io/aak-mbu/workflow-portal-frontend`:
+
+| Hændelse | Tag |
+|---|---|
+| PR merget til `develop` | `develop` (dev) og `sha-<commit>` |
+| PR merget til `main` | `main` (prod) og `sha-<commit>` |
+| Åben PR | Bygges som kontrol, men udgives ikke |
+
+Images indeholder ingen miljøspecifikke værdier. De sættes som miljøvariabler, når containeren starter.
+
 ## Kørsel (lokal mock-stak)
 
 Forudsætning: en mock-stak med IdP og edge-proxy kører, og pov2-api er startet på netværket
