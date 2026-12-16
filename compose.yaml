@@ -1,0 +1,102 @@
+# Procesoverblik 2.0 (frontend + BFF) on the shared mock network.
+#   docker compose up -d --build
+# Reached only through the edge proxy of the mock stack:
+#   https://pov2.pov.localhost:8443/
+# The API (pov2-api) is a separate stack on the same network.
+#
+# POV2_SECRETS_DIR and POV_SHARED_DIR must be set, e.g. in .env (see .env.example).
+# Secrets are files mounted read-only from POV2_SECRETS_DIR (never copied
+# into the repo or the images). The containers run as the owner of those
+# files so mode-600 files stay readable.
+name: pov2
+
+networks:
+  pov-mock:
+    external: true
+
+volumes:
+  pov2-pgdata:
+
+services:
+  pov2-postgres:
+    image: postgres:16-alpine
+    container_name: pov2-postgres
+    restart: unless-stopped
+    user: "${POV2_UID:-1002}:${POV2_GID:-1002}"
+    networks: [pov-mock]
+    mem_limit: 192m
+    environment:
+      POSTGRES_USER: pov2
+      POSTGRES_DB: pov2
+      POSTGRES_PASSWORD_FILE: /run/secrets/pov2/postgres-password.txt
+      PGDATA: /var/lib/postgresql/data/pgdata
+    command:
+      - postgres
+      - -c
+      - shared_buffers=16MB
+      - -c
+      - max_connections=20
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=16MB
+      - -c
+      - effective_cache_size=64MB
+    volumes:
+      - pov2-pgdata:/var/lib/postgresql/data
+      - ${POV2_SECRETS_DIR:?set POV2_SECRETS_DIR in .env}/postgres-password.txt:/run/secrets/pov2/postgres-password.txt:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pov2 -d pov2"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  pov2-bff:
+    image: pov2-bff:local
+    build: ./bff
+    container_name: pov2-bff
+    restart: unless-stopped
+    user: "${POV2_UID:-1002}:${POV2_GID:-1002}"
+    networks: [pov-mock]
+    mem_limit: 256m
+    depends_on:
+      pov2-postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://pov2@pov2-postgres:5432/pov2
+      DATABASE_PASSWORD_FILE: /run/secrets/pov2/postgres-password.txt
+      API_BASE_URL: http://pov2-api:8000
+      BFF_API_KEY_FILE: /run/secrets/pov2/bff-api-key.txt
+      BFF_ASSERTION_PRIVATE_KEY_FILE: /run/secrets/pov2/bff-assertion-private.pem
+      OIDC_ISSUER: https://idp.pov.localhost:8443
+      OIDC_CLIENT_ID: pov2
+      OIDC_CLIENT_SECRET_FILE: /run/secrets/pov2/oidc-client-secret.txt
+      OIDC_REDIRECT_URI: https://pov2.pov.localhost:8443/callback
+      OIDC_SCOPES: openid email profile
+      # The mock IdP sends roles in "role"; the az-ident in "samaccountname".
+      OIDC_ROLES_CLAIM: role
+      OIDC_IDENT_CLAIM: samaccountname
+      OIDC_ROLE_MAP: >-
+        {"admin": ["ROLE_ADMIN"], "viewer": ["ROLE_OVERVIEW_VIEWER"],
+         "searcher": ["ROLE_OVERVIEW_SEARCHER"], "runner": ["ROLE_PROCESS_STEP_RUNNER"]}
+      SESSION_SECRET_FILE: /run/secrets/pov2/session-secret.txt
+      SESSION_HTTPS_ONLY: "1"
+      ENABLE_DOCS: "0"
+      SITE_TITLE: Procesoverblik 2.0
+      # Trust the mock CA for the IdP (https://idp.pov.localhost:8443).
+      SSL_CERT_FILE: /certs/ca.crt
+    volumes:
+      - ${POV2_SECRETS_DIR:?set POV2_SECRETS_DIR in .env}:/run/secrets/pov2:ro
+      - ${POV_SHARED_DIR:?set POV_SHARED_DIR in .env}/edge/certs/ca.crt:/certs/ca.crt:ro
+
+  pov2-frontend:
+    image: pov2-frontend:local
+    build: ./frontend
+    container_name: pov2-frontend
+    restart: unless-stopped
+    networks: [pov-mock]
+    mem_limit: 160m
+    environment:
+      BACKEND_URL: http://pov2-bff:8000
+      ORIGIN: https://pov2.pov.localhost:8443
+    depends_on: [pov2-bff]
