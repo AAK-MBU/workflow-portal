@@ -93,14 +93,34 @@ via facets), `metadata_columns` (`label`, `data`, `mask`, `is_copyable`, `is_sor
 
 Images indeholder ingen miljøspecifikke værdier. De sættes som miljøvariabler, når containeren starter.
 
-## Kørsel (lokal mock-stak)
+## Deploy på serveren
 
-Forudsætning: en mock-stak med IdP og edge-proxy kører, og pov2-api er startet på netværket
-`pov-mock`. Kopiér `.env.example` til `.env`, og sæt `POV_SHARED_DIR` (mock-stakkens mappe med
-`edge/certs/ca.crt`) og `POV2_SECRETS_DIR`. Den sidste er en mappe med hemmelighederne som
-filer: `bff-api-key.txt`,
-`bff-assertion-private.pem`, `oidc-client-secret.txt`, `session-secret.txt`,
-`postgres-password.txt`.
+`docker-compose.yml` bruges til både dev og prod. Den henter de færdige images og starter BFF,
+frontend og PostgreSQL. Ingen porte åbnes på serveren; edge-proxyen når containerne på netværket `edge`.
+
+1. Kopiér `.env.example` til `.env`, og udfyld den. `DEPLOY_ENV` og `IMAGE_TAG` er `dev` og
+   `develop` på dev, og `prod` og `main` på prod.
+2. Læg hemmelighederne som filer i `secrets/` (eller mappen i `SECRETS_DIR`): `bff-api-key.txt`,
+   `bff-assertion-private.pem`, `oidc-client-secret.txt`, `session-secret.txt` og
+   `postgres-password.txt`. Filerne skal ejes af `RUN_UID` og kan have mode 600.
+3. Send trafikken videre i edge-proxyen:
+
+   | Sti | Container |
+   |---|---|
+   | `/bff/`, `/login`, `/callback`, `/logout` | `workflow-portal-<DEPLOY_ENV>-bff:8000` |
+   | Resten | `workflow-portal-<DEPLOY_ENV>-frontend:3000` |
+
+4. Start, eller opdatér til den nyeste version: `docker compose up -d`
+
+En tidligere version køres ved at sætte `IMAGE_TAG=sha-<commit>` og køre `docker compose up -d` igen.
+
+## Lokal udvikling
+
+Hver maskine har sin egen `docker-compose.local.yml`, som git ignorerer. Sæt
+`COMPOSE_FILE=docker-compose.local.yml` i `.env`, så bruger `docker compose` den i stedet for
+`docker-compose.yml`. `nginx.local.conf` og `secrets/` ignoreres også.
+
+Med en mock-stak (IdP, edge-proxy og pov2-api på netværket `pov-mock`):
 
 ```bash
 docker compose up -d --build

@@ -7,3 +7,7 @@ frontend/build/
 frontend/.svelte-kit/
 .env
 *.pem
+# Local to each machine
+docker-compose.local.yml
+nginx.local.conf
+secrets/

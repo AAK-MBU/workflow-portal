@@ -1,0 +1,117 @@
+# Server deployment (dev and prod), behind the edge proxy.
+#   docker compose up -d
+#
+# The same file runs both environments. DEPLOY_ENV in .env goes into the
+# project, container and alias names, because a name can only belong to one
+# container on the shared `edge` network. IMAGE_TAG selects the images:
+# `develop` on dev, `main` on prod, or a `sha-<commit>` to pin or roll back.
+#
+# Images are built by .github/workflows/docker-publish.yml, never on the server.
+# No ports are published: the edge proxy reaches the containers by alias.
+# Settings come from .env (see .env.example), secrets from files in SECRETS_DIR.
+# The containers run as the owner of those files, so they can be mode 600.
+#
+# For local development, use a docker-compose.local.yml (ignored by git) and
+# select it with COMPOSE_FILE in .env.
+
+name: workflow-portal-${DEPLOY_ENV:?set DEPLOY_ENV in .env}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: workflow-portal-${DEPLOY_ENV}-postgres
+    restart: unless-stopped
+    user: "${RUN_UID:?set RUN_UID in .env}:${RUN_GID:?set RUN_GID in .env}"
+    environment:
+      POSTGRES_USER: portal
+      POSTGRES_DB: portal
+      POSTGRES_PASSWORD_FILE: /run/secrets/portal/postgres-password.txt
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ${SECRETS_DIR:-./secrets}/postgres-password.txt:/run/secrets/portal/postgres-password.txt:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal -d portal"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+
+  bff:
+    image: ghcr.io/aak-mbu/workflow-portal-bff:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    # The tag moves with each merge, so `up -d` must look for a newer image.
+    pull_policy: always
+    container_name: workflow-portal-${DEPLOY_ENV}-bff
+    restart: unless-stopped
+    user: "${RUN_UID}:${RUN_GID}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://portal@postgres:5432/portal
+      DATABASE_PASSWORD_FILE: /run/secrets/portal/postgres-password.txt
+      API_BASE_URL: ${API_BASE_URL:?set API_BASE_URL in .env}
+      BFF_API_KEY_FILE: /run/secrets/portal/bff-api-key.txt
+      BFF_ASSERTION_PRIVATE_KEY_FILE: /run/secrets/portal/bff-assertion-private.pem
+      AUTH_MODE: ${AUTH_MODE:-oidc}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET_FILE: /run/secrets/portal/oidc-client-secret.txt
+      OIDC_REDIRECT_URI: ${PUBLIC_URL:?set PUBLIC_URL in .env}/callback
+      OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:-}
+      OIDC_SCOPES: ${OIDC_SCOPES:-}
+      OIDC_ENVIRONMENT: ${OIDC_ENVIRONMENT:-}
+      OIDC_ROLES_CLAIM: ${OIDC_ROLES_CLAIM:-}
+      OIDC_IDENT_CLAIM: ${OIDC_IDENT_CLAIM:-}
+      OIDC_ROLE_MAP: ${OIDC_ROLE_MAP:-}
+      SESSION_SECRET_FILE: /run/secrets/portal/session-secret.txt
+      SESSION_HTTPS_ONLY: "1"
+      SITE_TITLE: ${SITE_TITLE:-}
+      # The server's own CA bundle, so internal certificates are trusted.
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+    volumes:
+      - ${SECRETS_DIR:-./secrets}:/run/secrets/portal:ro
+      - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      internal:
+      edge:
+        aliases:
+          - workflow-portal-${DEPLOY_ENV}-bff
+
+  frontend:
+    image: ghcr.io/aak-mbu/workflow-portal-frontend:${IMAGE_TAG}
+    pull_policy: always
+    container_name: workflow-portal-${DEPLOY_ENV}-frontend
+    restart: unless-stopped
+    depends_on:
+      bff:
+        condition: service_healthy
+    environment:
+      BACKEND_URL: http://bff:8000
+      ORIGIN: ${PUBLIC_URL}
+    healthcheck:
+      # Any HTTP answer counts: every page requires a login.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/', {redirect: 'manual'}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      internal:
+      edge:
+        aliases:
+          - workflow-portal-${DEPLOY_ENV}-frontend
+
+networks:
+  internal:
+  edge:
+    external: true
+
+volumes:
+  pgdata:
