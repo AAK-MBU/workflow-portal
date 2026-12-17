@@ -13,5 +13,5 @@
 		<h1 class="mb-2 text-2xl font-bold">Der opstod en fejl</h1>
 		<p>{page.error?.message} ({page.status})</p>
 	{/if}
-	<p class="mt-4"><a class="underline" href="/">Til Mine sager</a></p>
+	<p class="mt-4"><a class="underline" href="/">Til Min side</a></p>
 </div>

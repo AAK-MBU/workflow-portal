@@ -16,9 +16,8 @@
 	<header class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-3 dark:border-neutral-800">
 		<nav class="flex flex-wrap items-center gap-2 text-sm" aria-label="Hovedmenu">
 			<a href="/" class="mr-3 text-base font-semibold">{data.me.site_title}</a>
-			<a href="/" class={link(path === '/')} aria-current={path === '/' ? 'page' : undefined}>Mine sager</a>
 			{#each data.groups as group (group.id)}
-				<a href="/group/{group.id}" class={link(path.startsWith(`/group/${group.id}`))}>{group.label}</a>
+				<a href={group.overviews?.length ? `/group/${group.id}/overview/${group.overviews[0].id}` : `/group/${group.id}`} class={link(path.startsWith(`/group/${group.id}`))} aria-current={path.startsWith(`/group/${group.id}`) ? 'page' : undefined}>{group.label}</a>
 			{/each}
 		</nav>
 		<div class="flex items-center gap-3 text-sm">

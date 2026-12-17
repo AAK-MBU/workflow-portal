@@ -67,7 +67,7 @@
 <svelte:head><title>Sag {data.case.case_number ?? data.case.case_id}</title></svelte:head>
 
 <nav aria-label="Brødkrumme" class="mb-3 text-sm">
-	<a class="text-violet-700 underline dark:text-violet-300" href="/">Mine sager</a>
+	<a class="text-violet-700 underline dark:text-violet-300" href="/">Min side</a>
 	<span aria-hidden="true" class="mx-1">/</span>
 	<span aria-current="page">Sag {data.case.case_number ?? data.case.case_id}</span>
 </nav>

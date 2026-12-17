@@ -5,7 +5,8 @@
 	 * table with header sorting, pagination, step popup and views (K2–K4).
 	 * All configuration arrives as props from the page's load (R6).
 	 */
-	import { replaceState } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import { postJson, errorMessage, BffError } from '$lib/api';
 	import { ActionController } from '$lib/actions/controller.svelte';
 	import ViewModal from '$lib/actions/ViewModal.svelte';
@@ -43,7 +44,14 @@
 	// svelte-ignore state_referenced_locally
 	let ui = $state<UiState>(parseUrl(new URLSearchParams(initialSearch), dims));
 	let searchInput = $state('');
-	let openRun = $state<number | null>(null);
+	// The run view has its own address (?run=<id>), so it can be linked to and Back closes it.
+	const openRun = $derived(/^\d+$/.test(page.url.searchParams.get('run') ?? '') ? Number(page.url.searchParams.get('run')) : null);
+	function showRun(id: number | null) {
+		const url = new URL(window.location.href);
+		if (id === null) url.searchParams.delete('run');
+		else url.searchParams.set('run', String(id));
+		void goto(url, { noScroll: true, keepFocus: true, replaceState: id === null });
+	}
 	let data = $state<DataPage | null>(null);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
@@ -345,7 +353,7 @@
 
 	{#if data}
 		<div class:opacity-60={loading} class="transition-opacity">
-			<OverviewTable {data} {config} {ui} onstate={update} {controller} onReload={reload} {onClearAll} onOpenRun={(id) => (openRun = id)} {filtered} />
+			<OverviewTable {data} {config} {ui} onstate={update} {controller} onReload={reload} {onClearAll} onOpenRun={(id) => showRun(id)} {filtered} />
 			<Pagination total={data.total} size={data.size} page={ui.page} onpage={(p) => update({ ...ui, page: p })} />
 		</div>
 	{:else if loading}
@@ -355,5 +363,5 @@
 
 <ViewModal {controller} />
 {#if openRun !== null}
-	<RunModal runId={openRun} onclose={() => (openRun = null)} onchanged={() => reload()} />
+	<RunModal runId={openRun} onclose={() => showRun(null)} onchanged={() => reload()} />
 {/if}

@@ -4,7 +4,7 @@
 # the ids the API seed happens to use. A name the API does not know is skipped.
 # Every overview has the fixed columns "Åbn workflow", "Sidste tidsfrist" and "Status".
 groups:
-  - label: Skoleadministration
+  - label: Min side
     published: true
     overviews:
       - label: Alle workflow

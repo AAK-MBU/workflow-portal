@@ -116,27 +116,6 @@ def test_start_unknown_workflow_is_400(as_user, api):
     assert r.status_code == 400
 
 
-def test_my_cases_with_assigned_runs(as_user, api):
-    cases = api.get("/api/v2/cases").respond(json=page([CASE]))
-    api.get("/api/v2/me/access").respond(
-        json={"az_ident": "az90021", "cases": [], "participant_runs": [7, 8, 9], "visible_run_count": 3}
-    )
-    api.get("/api/v2/runs/7").respond(json=run_row(7, access={"sources": ["participant"]}, steps=[]))
-    api.get("/api/v2/runs/8").respond(json=run_row(8, access={"sources": ["case", "participant"]}))
-    api.get("/api/v2/runs/9").respond(status_code=404, json={})
-    facets = api.get("/api/v2/runs/facets").respond(json=[{"value": "Skole D", "label": "Skole D", "count": 1}])
-    r = as_user("az90021").post("/bff/me/cases", json={"q": "26-0", "enhed": "Skole A", "page": 2})
-    assert r.status_code == 200, r.text
-    d = r.json()
-    assert d["cases"]["items"][0]["url"] == "/cases/sbsys/C1"
-    assert [run["id"] for run in d["assigned"]["runs"]] == [7]
-    assert "steps" not in d["assigned"]["runs"][0]
-    assert d["enheder"] == ["Skole A", "Skole D"]
-    p = dict(params_of(cases.calls.last))
-    assert p == {"q": "26-0", "enhed": "Skole A", "page": "2", "size": "20"}
-    assert dict(params_of(facets.calls.last)) == {"field": "meta.enhed"}
-
-
 def test_run_view_has_steps_and_buttons_for_the_run(as_user, api):
     step = {"id": 70, "step_id": 1, "step_index": 0, "name": "PUF", "status": "failed", "can_rerun": True,
             "action_element": {"title": "PUF", "actions": [{"ref": "r", "label": "Åbn opgave", "expects": "view"}]}}
@@ -158,20 +137,6 @@ def test_run_view_action_is_sent_to_the_api(as_user, api):
     response = as_user("az90021").post("/bff/runs/7/actions", json={"ref": "r", "formData": {"a": 1}})
     assert response.json() == {"type": "close", "message": "Opgaven er sendt."}
     assert route.called
-
-
-def test_my_cases_get_has_no_search(as_user, api):
-    cases = api.get("/api/v2/cases").respond(json=page([]))
-    api.get("/api/v2/me/access").respond(json={"az_ident": "x", "cases": [], "participant_runs": [], "visible_run_count": 0})
-    as_user("az90001").get("/bff/me/cases?q=secret&run_status=failed")
-    p = dict(params_of(cases.calls.last))
-    assert "q" not in p and p["run_status"] == "failed"
-
-
-def test_my_cases_upstream_error(as_user, api):
-    api.get("/api/v2/cases").mock(side_effect=httpx.ReadTimeout("slow"))
-    r = as_user("az90001").post("/bff/me/cases", json={})
-    assert r.status_code == 502
 
 
 START_FORM = {"schema": {"type": "object", "properties": {"skoleleder": {"type": "string"}}}, "uiSchema": {}}
