@@ -1,0 +1,131 @@
+# Seed for the BFF tests (the overviews the tests refer to by id). The app seed is bff/seed/seed.yaml.
+# Workflow types are referenced by name and resolved via the API's facets
+# (GET /api/v2/runs/facets?field=process_id), so the seed does not depend on
+# the ids the API seed happens to use. Use `- id: <process id>` to pin an id.
+groups:
+  - label: Skoleadministration
+    published: true
+    overviews:
+      - label: Godkendelsesflow
+        published: true
+        options: |-
+          processes:
+            - name: Godkendelsesflow
+          metadata_columns:
+            - label: Elev
+              data: meta.cpr
+              mask:
+                search: '/\d{4}$/'
+                replace: 'xxxx'
+              is_copyable: true
+              is_sortable: true
+            - label: Navn
+              data: meta.name
+              is_sortable: true
+            - label: Enhed
+              data: meta.enhed
+              is_sortable: true
+          data:
+            title: Godkendelsesflow
+            page_size: 10
+          quick_filters:
+            - label: Fejlet
+              tone: failed
+              query:
+                run_status: failed
+            - label: Kræver handling
+              tone: action_required
+              query:
+                step_status: action_required
+            - label: Kører
+              tone: neutral
+              query:
+                run_status: running
+            - label: Gennemført
+              tone: success
+              query:
+                run_status: completed
+          presets:
+            - role: ROLE_ADMIN
+              default_query: {}
+              quick_filters:
+                - label: Fejlet
+                  tone: failed
+                  query:
+                    run_status: failed
+                - label: Kræver handling
+                  tone: action_required
+                  query:
+                    step_status: action_required
+                - label: Annulleret
+                  tone: neutral
+                  query:
+                    run_status: cancelled
+          search:
+            title: Søg i elev, navn og metadata
+            minimum_search_query_length: 3
+          sort:
+            step_fields: [status, started_at, finished_at]
+          filter:
+            title: Tilpas filter
+            sections:
+              - type: status
+                options: [pending, running, completed, failed, cancelled]
+              - type: period
+                fields: [created, started, finished]
+            failed_at: true
+      - label: Alle workflows
+        published: true
+        options: |-
+          processes:
+            - name: Godkendelsesflow
+            - name: Sprog-plus
+          metadata_columns:
+            - label: Elev
+              data: meta.cpr
+              mask:
+                search: '/\d{4}$/'
+                replace: 'xxxx'
+              is_copyable: true
+              is_sortable: true
+            - label: Navn
+              data: meta.name
+              is_sortable: true
+            - label: Enhed
+              data: meta.enhed
+              is_sortable: true
+          data:
+            title: Alle workflows
+            page_size: 10
+          quick_filters:
+            - label: Fejlet
+              tone: failed
+              query:
+                run_status: failed
+            - label: Kræver handling
+              tone: action_required
+              query:
+                step_status: action_required
+            - label: Gennemført
+              tone: success
+              query:
+                run_status: completed
+          search:
+            title: Søg i elev, navn, enhed og metadata
+            minimum_search_query_length: 3
+          sort:
+            step_fields: [status, started_at, finished_at]
+          filter:
+            title: Tilpas filter
+            sections:
+              - type: status
+              - type: period
+            failed_at: true
+          dimension_filters:
+            - type: process
+              label: Workflow
+            - type: meta
+              label: Enhed
+              data: meta.enhed
+              searchable: true
+              options_from: values

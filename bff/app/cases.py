@@ -4,6 +4,7 @@
 |-----------------------------------------------|---------------------|-------------------------------------------|
 | GET  /bff/cases/{system}/{case_ref}           | logged in           | PUT /api/v2/cases/{system}/{case_ref} + GET /api/v2/runs/?case_system=&case_id= |
 | GET  /bff/cases/{system}/{case_id}/workflows/{workflow}/start-form | PROCESS_STEP_RUNNER | GET /api/v2/cases/{system}/{case_id}/workflows/{workflow}/start-form |
+| GET  /bff/cases/{system}/{case_id}/documents  | PROCESS_STEP_RUNNER | GET /api/v2/cases/{system}/{case_id}/documents |
 | POST /bff/cases/{system}/{case_id}/workflows  | PROCESS_STEP_RUNNER | POST /api/v2/cases/{system}/{case_id}/runs |
 | POST /bff/cases/{system}/{case_id}/actions    | PROCESS_STEP_RUNNER | POST /api/v2/actions/execute              |
 | POST /bff/cases/{system}/{case_id}/runs/{step_run}/rerun | PROCESS_STEP_RUNNER | POST /api/v2/step-runs/{id}/rerun |
@@ -223,6 +224,18 @@ async def start_form(
     _check_segment(case_id, "case")
     _check_segment(workflow, "workflow")
     return await ApiClient(user.az_ident).start_form(case_system, case_id, workflow)
+
+
+@router.get("/cases/{case_system}/{case_id}/documents")
+async def case_documents(
+    case_system: str,
+    case_id: str,
+    user: CurrentUser = Depends(require_roles(UserRole.PROCESS_STEP_RUNNER)),
+) -> Any:
+    """The case's documents for the document picker in start forms."""
+    _check_segment(case_system, "case system")
+    _check_segment(case_id, "case")
+    return await ApiClient(user.az_ident).documents(case_system, case_id)
 
 
 @router.post("/cases/{case_system}/{case_id}/workflows", status_code=status.HTTP_201_CREATED)

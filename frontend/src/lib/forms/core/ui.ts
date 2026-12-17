@@ -20,6 +20,7 @@ export type Display =
 	| 'text_input'
 	| 'hidden'
 	| 'array_objects'
+	| 'custom' // a ui:widget the host registered (registerWidget)
 	| 'unknown';
 
 /** ui:widget values accepted per display. Standard RJSF names are accepted where they mean the same thing. */
@@ -51,6 +52,13 @@ function hasChoices(s: Json): boolean {
 }
 
 /** Decide how a (condition-resolved) field schema is shown. */
+const CUSTOM_WIDGETS = new Set<string>();
+
+/** Lets the host render `ui:widget: <name>` itself (JsonForm's `widgets`). The field then has a value. */
+export function registerWidget(name: string): void {
+	CUSTOM_WIDGETS.add(name);
+}
+
 export function fieldInfo(rawSchema: Schema, ui: UiSchema = {}): FieldInfo {
 	const schema = retrieveSchema(rawSchema);
 	const o = uiOptions(ui);
@@ -59,6 +67,7 @@ export function fieldInfo(rawSchema: Schema, ui: UiSchema = {}): FieldInfo {
 	if (field !== undefined) return { display: 'unknown', reason: `ui:field "${field}"` };
 	if (o.widget !== undefined && typeof o.widget !== 'string') return { display: 'unknown', reason: 'ui:widget' };
 	if (widget === 'hidden') return { display: 'hidden', widget };
+	if (widget && CUSTOM_WIDGETS.has(widget)) return { display: 'custom', widget };
 
 	const unknownWidget = (): FieldInfo => ({ display: 'unknown', reason: `ui:widget "${widget}"`, widget });
 	let type = schema.type;

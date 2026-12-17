@@ -37,7 +37,7 @@ os.environ.update(
         "API_BASE_URL": "http://api.test",
         "BFF_API_KEY_FILE": str(_tmp / "bff-api-key.txt"),
         "BFF_ASSERTION_PRIVATE_KEY_FILE": str(_tmp / "assertion.pem"),
-        "SEED_FILE": str(ROOT / "seed" / "seed.yaml"),
+        "SEED_FILE": str(Path(__file__).resolve().parent / "seed.yaml"),
         "OIDC_ROLES_CLAIM": "role",
     }
 )

@@ -1,15 +1,15 @@
 <script lang="ts">
 	/**
-	 * The overview table (K1.1–K1.7, K1.14): metadata columns first, then one
-	 * column per step (one workflow type) or Workflow + Forløb (several).
-	 * First column sticky; sorting in the column headers.
+	 * The overview table (K1.1–K1.7, K1.14): a button that opens the run, the
+	 * metadata columns, Sidste tidsfrist and Status, then one column per step
+	 * (one workflow type) or Workflow + Forløb (several). Sorting in the headers.
 	 */
 	import type { ActionController } from '$lib/actions/controller.svelte';
 	import type { DataPage, OverviewConfig } from '$lib/types';
 	import MetaCellView from './MetaCellView.svelte';
 	import ProgressCell from './ProgressCell.svelte';
 	import StepCellView from './StepCellView.svelte';
-	import { SORT_FIELD_LABELS } from './status';
+	import { SORT_FIELD_LABELS, STEP_BG, fmtDate, runChip, runWaitText } from './status';
 	import { clearSort, cycleMetaSort, parseStepSort, pickStepSort, type UiState } from './state';
 
 	let {
@@ -20,6 +20,7 @@
 		controller,
 		onReload,
 		onClearAll,
+		onOpenRun,
 		filtered
 	}: {
 		data: DataPage;
@@ -29,6 +30,7 @@
 		controller: ActionController;
 		onReload: () => void;
 		onClearAll: () => void;
+		onOpenRun: (runId: number) => void;
 		filtered: boolean;
 	} = $props();
 
@@ -39,7 +41,7 @@
 	const effectiveDir = $derived(ui.orderBy ? (ui.dir ?? 'asc') : data.sort_direction);
 	const stepFields = $derived(config.sort.step_fields);
 	const single = $derived(data.mode === 'steps');
-	const colCount = $derived(data.columns.meta.length + (single ? data.columns.steps.length : 2));
+	const colCount = $derived(3 + data.columns.meta.length + (single ? data.columns.steps.length : 2));
 	const timeField = $derived(
 		stepSort && (stepSort.field === 'started_at' || stepSort.field === 'finished_at')
 			? (stepSort.field as 'started_at' | 'finished_at')
@@ -67,8 +69,9 @@
 	<table class="ov-table w-full border-collapse">
 		<thead class="bg-gray-200 dark:bg-gray-800">
 			<tr>
-				{#each data.columns.meta as col, i (col.key)}
-					<th scope="col" class="meta px-3 py-2 align-bottom {i === 0 ? 'sticky-col' : ''}" aria-sort={col.is_sortable ? ariaSort(col.data) : undefined}>
+				<th scope="col" class="sticky-col px-2 py-2 align-bottom"><span class="th-label text-xs font-medium dark:text-gray-300">Åbn workflow</span></th>
+				{#each data.columns.meta as col (col.key)}
+					<th scope="col" class="meta px-3 py-2 align-bottom" aria-sort={col.is_sortable ? ariaSort(col.data) : undefined}>
 						{#if col.is_sortable}
 							<button
 								type="button"
@@ -86,6 +89,12 @@
 						{/if}
 					</th>
 				{/each}
+				<th scope="col" class="meta px-3 py-2 align-bottom" aria-sort={ariaSort('deadline')}>
+					<button type="button" class="inline-flex cursor-pointer items-center gap-1 px-1 text-xs font-medium dark:text-gray-300" title="Sortér efter sidste tidsfrist" onclick={() => onstate(cycleMetaSort(ui, 'deadline'))}>
+						<span class="th-label">Sidste tidsfrist<span aria-hidden="true">{mark('deadline')}</span></span>
+					</button>
+				</th>
+				<th scope="col" class="meta px-3 py-2 align-bottom"><span class="th-label px-1 text-xs font-medium dark:text-gray-300">Status</span></th>
 				{#if single}
 					{#each data.columns.steps as s (s.step_id)}
 						{@const sorted = stepSort?.stepId === String(s.step_id)}
@@ -148,10 +157,27 @@
 		</thead>
 		<tbody>
 			{#each data.rows as row (row.id)}
+				{@const chip = runChip(row)}
 				<tr class="hover:bg-neutral-100 dark:hover:bg-gray-800">
+					<td class="sticky-col px-2 py-2 text-center">
+						<button
+							type="button"
+							class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-violet-400/60 text-violet-700 hover:bg-violet-100 dark:text-violet-300 dark:hover:bg-violet-950"
+							aria-label="Åbn workflowet {row.process_name ?? ''} på {row.entity_id ?? ''}"
+							title="Åbn workflow"
+							onclick={() => onOpenRun(row.id)}
+						>
+							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75h4.5v4.5h-4.5zM15.75 3.75h4.5v4.5h-4.5zM9.75 15.75h4.5v4.5h-4.5zM6 8.25v3.75h12V8.25M12 12v3.75" /></svg>
+						</button>
+					</td>
 					{#each row.meta_cells as cell, i (i)}
-						<MetaCellView {cell} label={data.columns.meta[i]?.label ?? ''} sticky={i === 0} />
+						<MetaCellView {cell} label={data.columns.meta[i]?.label ?? ''} href={i === 0 ? row.case_url : undefined} />
 					{/each}
+					<td class="px-3 py-2 text-sm whitespace-nowrap {row.overdue ? 'font-semibold text-orange-700 dark:text-orange-300' : ''}">{fmtDate(row.deadline)}</td>
+					<td class="px-3 py-2 text-sm">
+						<span class="inline-flex items-center gap-1.5 whitespace-nowrap"><span class="{STEP_BG[chip.kind] ?? STEP_BG.pending} h-2 w-2 rounded-full" aria-hidden="true"></span>{chip.label}</span>
+						<div class="text-xs text-neutral-600 dark:text-neutral-400">{runWaitText(row)}</div>
+					</td>
 					{#if single}
 						{#each data.columns.steps as s, i (s.step_id)}
 							<StepCellView

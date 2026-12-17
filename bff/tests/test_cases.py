@@ -205,3 +205,11 @@ def test_invalid_start_form_keeps_422_and_field_errors(as_user, api):
     # FastAPI's own 422 (a contract error) is still an upstream error.
     route.respond(status_code=422, json={"detail": [{"loc": ["body"], "msg": "x"}]})
     assert as_user("az90011").post("/bff/cases/sbsys/C1/workflows", json=body).status_code == 502
+
+
+def test_documents_are_passed_through_for_runners(as_user, api):
+    docs = {"documents": [{"id": "C1-D1", "title": "Henvisning", "date": "2026-11-28"}]}
+    api.get("/api/v2/cases/sbsys/C1/documents").respond(json=docs)
+    assert as_user("az90011").get("/bff/cases/sbsys/C1/documents").json() == docs
+    api.get("/api/v2/cases/sbsys/C2/documents").respond(404, json={"detail": "Case not found"})
+    assert as_user("az90011").get("/bff/cases/sbsys/C2/documents").status_code == 404

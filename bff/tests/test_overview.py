@@ -259,3 +259,23 @@ def test_invalid_action_response_is_502(as_user, api):
     api.post("/api/v2/actions/execute").respond(json={"type": "explode"})
     r = as_user("az90001").post(f"{OV1}/actions", json={"ref": "x"})
     assert r.status_code == 502
+
+
+def test_rows_have_deadline_and_a_case_link_only_with_case_access(as_user, api):
+    rows = [
+        run_row(1, deadline="2026-12-24", overdue=True),
+        run_row(2, 22, access={"sources": ["participant"]}),
+    ]
+    api.get("/api/v2/runs/overview").respond(json=page(rows))
+    d = as_user("az90011").post(f"{OV2}/data", json={}).json()
+    first, second = d["rows"]
+    assert (first["deadline"], first["overdue"]) == ("2026-12-24", True)
+    assert first["case_url"] == "/cases/sbsys/C1"
+    assert "case_url" not in second
+
+
+def test_sort_by_deadline_is_allowed(as_user, api):
+    ov = api.get("/api/v2/runs/overview").respond(json=page([]))
+    r = as_user("az90011").post(f"{OV2}/data", json={"order_by": "deadline", "sort_direction": "asc"})
+    assert r.status_code == 200, r.text
+    assert dict(params_of(ov.calls.last))["order_by"] == "deadline"

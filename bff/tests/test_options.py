@@ -46,6 +46,8 @@ def test_minimal_is_valid():
         ("dimension_filters: [{type: meta, label: Enhed}]", "meta.<field>"),
         ("dimension_filters: [{type: process, label: W}, {type: process, label: V}]", "at most one"),
         ("unknown_key: 1", "unknown_key"),
+        ("quick_filters: [{label: X, query: {overdue: 'yes'}}]", "true or false"),
+        ("quick_filters: [{label: X, query: {my_tasks: 1}}]", "true or false"),
     ],
 )
 def test_invalid(extra, needle):
@@ -75,3 +77,25 @@ def test_not_yaml_map():
         load_options("- a\n- b")
     with pytest.raises(OptionsError):
         load_options("a: [")
+
+
+def test_deadline_and_my_tasks_quick_filters():
+    opts = load_options(
+        BASE
+        + "\nquick_filters:\n"
+        + "  - {label: I gang, tone: ongoing, query: {run_status: running, overdue: false}}\n"
+        + "  - {label: Mine opgaver, tone: mine, query: {my_tasks: true}}\n"
+    )
+    assert [q.query for q in opts.quick_filters] == [
+        {"run_status": "running", "overdue": False},
+        {"my_tasks": True},
+    ]
+
+
+def test_app_seed_is_valid():
+    import yaml
+    from pathlib import Path
+
+    seed = yaml.safe_load((Path(__file__).resolve().parents[1] / "seed" / "seed.yaml").read_text("utf-8"))
+    overviews = [o for g in seed["groups"] for o in g["overviews"]]
+    assert overviews and all(load_options(o["options"]).quick_filters for o in overviews)

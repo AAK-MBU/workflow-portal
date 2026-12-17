@@ -137,7 +137,7 @@ describe('filter merge (K1.8, K1.9, K1.12)', () => {
 	});
 });
 
-import { cellKind, fmtDateTime, progressDots, runLabel, stepKind, stepLabel } from './status';
+import { cellKind, fmtDate, fmtDateTime, progressDots, runChip, runLabel, runWaitText, stepKind, stepLabel } from './status';
 
 describe('Forløb dots', () => {
 	it('marks done, current and pending steps', () => {
@@ -173,3 +173,26 @@ describe('fmtDateTime', () => {
 	});
 });
 
+
+describe('deadlines and run status', () => {
+	it('shows a waiting step past its deadline as overdue', () => {
+		expect(cellKind({ status: 'action_required', overdue: true })).toBe('overdue');
+		expect(cellKind({ status: 'action_required', overdue: false })).toBe('action_required');
+		expect(stepLabel({ status: 'action_required', overdue: true })).toBe('Tidsfrist overskredet');
+		expect(stepLabel({ status: 'action_required' })).toBe('I gang');
+		expect(cellKind({ status: 'completed', overdue: true })).toBe('success');
+	});
+	it('gives the run a status and what it waits for', () => {
+		const current = { index: 1, total: 2, name: 'Skoleleder', status: 'action_required' };
+		expect(runChip({ status: 'running', overdue: false, current_step: current })).toEqual({ kind: 'action_required', label: 'I gang' });
+		expect(runChip({ status: 'running', overdue: true, current_step: current }).label).toBe('Tidsfrist overskredet');
+		expect(runChip({ status: 'completed', outcome: { label: 'Afvist', kind: 'negative' } })).toEqual({ kind: 'rejected', label: 'Afvist' });
+		expect(runWaitText({ status: 'running', current_step: current })).toBe('Afventer Skoleleder');
+		expect(runWaitText({ status: 'failed', current_step: { ...current, status: 'failed' } })).toBe('Fejlet hos Skoleleder');
+		expect(runWaitText({ status: 'completed' })).toBe('Gennemført');
+	});
+	it('formats a deadline as a Danish date', () => {
+		expect(fmtDate('2026-12-24')).toBe('24.12.2026');
+		expect(fmtDate(null)).toBe('–');
+	});
+});

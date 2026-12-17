@@ -12,7 +12,7 @@
 	import ErrorBanner from '$lib/ErrorBanner.svelte';
 	import CloseIcon from '$lib/Icons/Close.svelte';
 	import StepButton from '$lib/overview/StepButton.svelte';
-	import { fmtDateTime, runLabel, stepLabel } from '$lib/overview/status';
+	import { fmtDate, fmtDateTime, runChip, runWaitText, stepLabel } from '$lib/overview/status';
 	import Spinner from '$lib/ui/Spinner.svelte';
 	import type { RunView } from './types';
 
@@ -60,10 +60,12 @@
 	const facts = $derived(
 		run
 			? [
-					['Sag', (run.meta?.case_number as string) ?? run.case_id ?? '–'],
+					['Sags-id', (run.meta?.case_number as string) ?? run.case_id ?? '–'],
+					['Navn', (run.meta?.navn as string) ?? '–'],
 					['Enhed', (run.meta?.enhed as string) ?? '–'],
 					['Startet', fmtDateTime(run.created_at)],
-					['Status', runLabel(run)]
+					['Sidste tidsfrist', fmtDate(run.deadline)],
+					['Status', `${runChip(run).label} · ${runWaitText(run)}`]
 				]
 			: []
 	);
@@ -124,6 +126,8 @@
 							<span class="text-xs">{stepLabel(step)}</span>
 							{#if step.finished_at}
 								<span class="text-xs text-neutral-600 dark:text-neutral-400">{fmtDateTime(step.finished_at)}</span>
+							{:else if step.due_date}
+								<span class="text-xs {step.overdue ? 'font-semibold text-orange-700 dark:text-orange-300' : 'text-neutral-600 dark:text-neutral-400'}">Tidsfrist {fmtDate(step.due_date)}</span>
 							{/if}
 						</li>
 					{/each}

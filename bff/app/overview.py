@@ -195,6 +195,7 @@ def allowed_order_by(opts: ProcessOverviewOptions, single: bool) -> set[str]:
     """Fixed allowed fields; step fields are checked by pattern (see is_allowed_order)."""
     allowed = {DEFAULT_ORDER_BY, default_sort(opts)[0]}
     allowed |= {c.data for c in opts.columns if c.is_sortable}
+    allowed.add("deadline")  # the run's last deadline, a fixed column in every overview
     if not single:
         allowed.add("process_name")
     return allowed
@@ -368,6 +369,8 @@ def step_cell(step: dict, user: CurrentUser, rerun_path) -> dict:
             "can_rerun",
             "failure",
             "outcome",
+            "due_date",
+            "overdue",
             "icon",
         )
     }
@@ -399,6 +402,8 @@ _ROW_KEYS = (
     "current_step",
     "step_counts",
     "outcome",
+    "deadline",
+    "overdue",
 )
 
 
@@ -427,6 +432,9 @@ def format_page(
     for item in items:
         row = {k: item.get(k) for k in _ROW_KEYS}
         row["meta_cells"] = _meta_cells(opts, ov, item)
+        sources = (item.get("access") or {}).get("sources") or []
+        if "case" in sources and item.get("case_system") and item.get("case_id"):
+            row["case_url"] = f"/cases/{item['case_system']}/{item['case_id']}"
         if built.single:
             by_id = {s.get("step_id"): s for s in item.get("steps") or []}
             row["steps"] = [

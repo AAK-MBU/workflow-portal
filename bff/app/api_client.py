@@ -171,6 +171,12 @@ class ApiClient:
             action="get-start-form",
         )
 
+    async def documents(self, case_system: str, case_id: str) -> dict:
+        """The case's documents for the start form's document picker: ``{"documents": [...]}``."""
+        return await self.request(
+            "GET", f"/api/v2/cases/{_seg(case_system)}/{_seg(case_id)}/documents", action="get-case-documents"
+        )
+
     async def start_workflow(
         self, case_system: str, case_id: str, workflow: str, form_data: dict | None = None
     ) -> dict:

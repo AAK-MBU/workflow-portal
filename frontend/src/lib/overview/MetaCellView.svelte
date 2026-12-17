@@ -9,7 +9,7 @@
 	import CheckMark from '$lib/Icons/CheckMark.svelte';
 	import type { MetaCell } from '$lib/types';
 
-	let { cell, label, sticky = false }: { cell: MetaCell; label: string; sticky?: boolean } = $props();
+	let { cell, label, sticky = false, href }: { cell: MetaCell; label: string; sticky?: boolean; href?: string } = $props();
 
 	let copyState = $state<'idle' | 'copied' | 'error'>('idle');
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -34,7 +34,7 @@
 
 <td class="meta whitespace-nowrap px-3 py-3 text-sm dark:text-gray-300 {sticky ? 'sticky-col' : ''}">
 	<div class="flex items-center gap-1.5">
-		<span>{display}</span>
+		{#if href}<a class="font-medium text-violet-700 underline dark:text-violet-300" {href}>{display}</a>{:else}<span>{display}</span>{/if}
 		{#if cell.raw_value_url}
 			<button
 				type="button"
