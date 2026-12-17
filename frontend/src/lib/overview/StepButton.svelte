@@ -7,7 +7,7 @@
 	import Clock from '$lib/Icons/Clock.svelte';
 	import Close from '$lib/Icons/Close.svelte';
 	import StepPopover from './StepPopover.svelte';
-	import { STEP_BG, STEP_LABELS, stepKind } from './status';
+	import { STEP_BG, cellKind, stepLabel } from './status';
 
 	let {
 		step,
@@ -16,7 +16,8 @@
 		onRerun
 	}: { step: StepCell; columnName: string; controller: ActionController; onRerun: () => void } = $props();
 
-	const kind = $derived(stepKind(step.status));
+	const kind = $derived(cellKind(step));
+	const label = $derived(stepLabel(step));
 	const icon = $derived(sanitizeSvg(step.icon));
 </script>
 
@@ -26,15 +27,15 @@
 	class="cursor-pointer"
 	popovertarget={`popover-${step.id}`}
 	style:anchor-name={`--anchor-${step.id}`}
-	aria-label="{columnName}: {STEP_LABELS[kind]}"
-	title="{columnName}: {STEP_LABELS[kind]}"
+	aria-label="{columnName}: {label}"
+	title="{columnName}: {label}"
 >
 	<span class="{STEP_BG[kind]} mx-auto flex h-8 w-8 items-center justify-center rounded-full text-white transition-colors motion-reduce:transition-none">
 		{#if icon}
 			<span class="flex [&>svg]:h-4 [&>svg]:w-4 {kind === 'running' ? 'animate-spin motion-reduce:animate-none' : ''}">{@html icon}</span>
 		{:else if kind === 'success'}
 			<CheckMark />
-		{:else if kind === 'failed'}
+		{:else if kind === 'failed' || kind === 'rejected'}
 			<Close />
 		{:else}
 			<Clock />

@@ -6,7 +6,7 @@
 	import ErrorBanner from '$lib/ErrorBanner.svelte';
 	import RunProgress from '$lib/RunProgress.svelte';
 	import Pagination from '$lib/overview/Pagination.svelte';
-	import { RUN_LABELS, fmtDateTime } from '$lib/overview/status';
+	import { RUN_LABELS, fmtDateTime, runLabel } from '$lib/overview/status';
 	import RunModal from './RunModal.svelte';
 	import type { MyCases } from './types';
 
@@ -167,7 +167,7 @@
 								<a class="font-medium text-violet-700 underline dark:text-violet-300" href={runHref(run.id)} data-sveltekit-noscroll>{run.process_name ?? run.process_id}</a>
 							</td>
 							<td class="px-3 py-2">{(run.meta?.enhed as string) ?? '–'}</td>
-							<td class="px-3 py-2">{RUN_LABELS[run.status] ?? run.status}</td>
+							<td class="px-3 py-2">{runLabel(run)}</td>
 							<td class="px-3 py-2"><RunProgress current={run.current_step} status={run.status} /></td>
 						</tr>
 					{/each}

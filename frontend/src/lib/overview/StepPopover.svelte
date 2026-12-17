@@ -10,7 +10,7 @@
 	import Spinner from '$lib/ui/Spinner.svelte';
 	import { postJson } from '$lib/api';
 	import type { StepCell } from '$lib/types';
-	import { STEP_BORDER, fmtDateTime, stepKind } from './status';
+	import { STEP_BORDER, cellKind, fmtDateTime } from './status';
 
 	let {
 		step,
@@ -18,7 +18,8 @@
 		onRerun
 	}: { step: StepCell; controller: ActionController; onRerun: () => void } = $props();
 
-	const kind = $derived(stepKind(step.status));
+	const kind = $derived(cellKind(step));
+	const outcome = $derived(step.outcome ?? null);
 	const ae = $derived(step.action_element);
 	let rerunState = $state<'idle' | 'posting' | 'done' | 'error'>('idle');
 
@@ -54,7 +55,19 @@
 				{#if step.failure.message}<div class="py-1">{step.failure.message}</div>{/if}
 				{#if step.failure.code}<div class="py-1 font-thin">Fejlkode: {step.failure.code}</div>{/if}
 			{/if}
-			{#if step.finished_at}
+			{#if outcome}
+				<div class="py-1">
+					<div class="font-semibold">{outcome.label}</div>
+					<div class="text-sm font-thin">{outcome.by ? `Af ${outcome.by}, ` : ''}{fmtDateTime(outcome.at ?? step.finished_at)}</div>
+					{#if outcome.details?.length}
+						<dl class="mt-1 text-sm">
+							{#each outcome.details as d, i (i)}
+								<div class="flex gap-2"><dt class="font-thin">{d.label}:</dt><dd>{d.value}</dd></div>
+							{/each}
+						</dl>
+					{/if}
+				</div>
+			{:else if step.finished_at}
 				<div class="py-1 text-sm font-thin">{kind === 'failed' ? 'Fejlede' : 'Afsluttet'} {fmtDateTime(step.finished_at)}</div>
 			{:else if step.started_at}
 				<div class="py-1 text-sm font-thin">Startet {fmtDateTime(step.started_at)}</div>

@@ -72,6 +72,7 @@ via facets), `metadata_columns` (`label`, `data`, `mask`, `is_copyable`, `is_sor
 
 ## Frontend
 
+- Et step med et udfald viser det: "Godkendt" eller "Afvist" i stedet for "Gennemført", hvem og hvornår, og de felter, modellen har valgt, i popup'en. Et afvist step har rød markering, og et gennemført forløb med et afvist step hedder "Afvist". Tider vises i dansk tid.
 - `/`: Mine sager (søgning, sider, enhed, status) og Tildelte forløb. Et tildelt forløb åbner i
   forløbsvisningen, en modal med fakta og steps. Den har sin egen adresse, `/?run=<id>`.
 - `/cases/{system}/{case_ref}`: sagen, runs pr. workflowtype med de samme step-cirkler,

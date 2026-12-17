@@ -2,7 +2,7 @@
 	import type { ActionController } from '$lib/actions/controller.svelte';
 	import type { StepCell } from '$lib/types';
 	import StepButton from './StepButton.svelte';
-	import { fmtDateTime, stepKind } from './status';
+	import { cellKind, fmtDateTime } from './status';
 
 	let {
 		step,
@@ -18,7 +18,7 @@
 		onRerun: () => void;
 	} = $props();
 
-	const kind = $derived(step ? stepKind(step.status) : 'pending');
+	const kind = $derived(step ? cellKind(step) : 'pending');
 </script>
 
 <td class="step relative px-1 py-3 text-center {kind}">

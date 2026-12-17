@@ -12,7 +12,7 @@
 	import ErrorBanner from '$lib/ErrorBanner.svelte';
 	import CloseIcon from '$lib/Icons/Close.svelte';
 	import StepButton from '$lib/overview/StepButton.svelte';
-	import { RUN_LABELS, STEP_LABELS, fmtDateTime, stepKind } from '$lib/overview/status';
+	import { fmtDateTime, runLabel, stepLabel } from '$lib/overview/status';
 	import Spinner from '$lib/ui/Spinner.svelte';
 	import type { RunView } from './types';
 
@@ -63,7 +63,7 @@
 					['Sag', (run.meta?.case_number as string) ?? run.case_id ?? '–'],
 					['Enhed', (run.meta?.enhed as string) ?? '–'],
 					['Startet', fmtDateTime(run.created_at)],
-					['Status', RUN_LABELS[run.status] ?? run.status]
+					['Status', runLabel(run)]
 				]
 			: []
 	);
@@ -121,7 +121,7 @@
 							<StepButton {step} columnName={step.name ?? `Step ${i + 1}`} {controller} onRerun={changed} />
 							<span class="text-xs text-neutral-600 dark:text-neutral-400">Step {i + 1}</span>
 							<span class="text-sm font-semibold">{step.name}</span>
-							<span class="text-xs">{STEP_LABELS[stepKind(step.status)]}</span>
+							<span class="text-xs">{stepLabel(step)}</span>
 							{#if step.finished_at}
 								<span class="text-xs text-neutral-600 dark:text-neutral-400">{fmtDateTime(step.finished_at)}</span>
 							{/if}

@@ -111,9 +111,10 @@ ActionResponse er én af tre former:
 
 ## 7. Typer
 
-- **RunRow:** `id`, `process_id`, `process_name`, `entity_id`, `entity_name`, `status`, `started_at`, `finished_at`, `created_at`, `meta`, `case_system`, `case_id`, `step_counts`, `current_step: {index, total, name, status} | null` og `access: {sources: ["case"|"participant"]}`.
+- **RunRow:** `id`, `process_id`, `process_name`, `entity_id`, `entity_name`, `status`, `started_at`, `finished_at`, `created_at`, `meta`, `case_system`, `case_id`, `step_counts`, `current_step: {index, total, name, status} | null`, `outcome: StepOutcome | null` (kun på gennemførte runs: udfaldet af det seneste step med et) og `access: {sources: ["case"|"participant"]}`.
 - **RunWithSteps:** RunRow plus `steps: [Step]`.
-- **Step:** v1's step-run-felter (`id`, `step_id`, `step_index`, `name`, `status`, `started_at`, `finished_at`, `can_rerun`, `failure`) plus `icon` og `action_element`.
+- **Step:** v1's step-run-felter (`id`, `step_id`, `step_index`, `name`, `status`, `started_at`, `finished_at`, `can_rerun`, `failure`) plus `outcome: StepOutcome | null`, `icon` og `action_element`.
+- **StepOutcome:** `{value, label, kind: "positive"|"negative"|"neutral", by, at, details: [{label, value}]}`. Sættes, når en opgave sendes, hvis opgavens uiSchema har `ui:outcome`. Nulstilles ved genstart.
 - **Case:** `case_system`, `case_id`, `case_number`, `enhed`, `run_count`, `latest_status`, `latest_run_at`.
 - **WorkflowType:** `key`, `label`, `process_id`.
 - **Enheden** står i `meta.enhed` på runs. Den kopieres fra sagen, når et run startes.
