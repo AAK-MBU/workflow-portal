@@ -189,7 +189,7 @@ describe('deadlines and run status', () => {
 		expect(runChip({ status: 'completed', outcome: { label: 'Afvist', kind: 'negative' } })).toEqual({ kind: 'rejected', label: 'Afvist' });
 		expect(runWaitText({ status: 'running', current_step: current })).toBe('Afventer Skoleleder');
 		expect(runWaitText({ status: 'failed', current_step: { ...current, status: 'failed' } })).toBe('Fejlet hos Skoleleder');
-		expect(runWaitText({ status: 'completed' })).toBe('Gennemført');
+		expect(runWaitText({ status: 'completed' })).toBe('');
 	});
 	it('formats a deadline as a Danish date', () => {
 		expect(fmtDate('2026-12-24')).toBe('24.12.2026');

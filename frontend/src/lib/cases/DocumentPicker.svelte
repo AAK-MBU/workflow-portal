@@ -27,7 +27,8 @@
 	let draft = $state<string[]>([]);
 	let q = $state('');
 
-	const chosen = $derived(Array.isArray(value) ? (value as unknown[]).map(String) : []);
+	// RJSF may fill the list with empty entries; only document ids count.
+	const chosen = $derived(Array.isArray(value) ? (value as unknown[]).filter((v): v is string => typeof v === 'string' && v !== '') : []);
 	const chosenDocs = $derived(chosen.map((d) => docs?.find((x) => x.id === d) ?? { id: d, title: d, date: null }));
 	const shown = $derived(
 		(docs ?? []).filter((d) => !q.trim() || `${d.title} ${d.id}`.toLowerCase().includes(q.trim().toLowerCase()))

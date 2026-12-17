@@ -65,7 +65,7 @@
 					['Enhed', (run.meta?.enhed as string) ?? '–'],
 					['Startet', fmtDateTime(run.created_at)],
 					['Sidste tidsfrist', fmtDate(run.deadline)],
-					['Status', `${runChip(run).label} · ${runWaitText(run)}`]
+					['Status', [runChip(run).label, runWaitText(run)].filter(Boolean).join(' · ')]
 				]
 			: []
 	);

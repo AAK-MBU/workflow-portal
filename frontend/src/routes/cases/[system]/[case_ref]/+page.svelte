@@ -77,7 +77,7 @@
 		<p class="text-sm uppercase tracking-wide text-neutral-500">{data.case.case_system}-sag</p>
 		<h1 class="text-2xl font-bold">{data.case.case_number ?? data.case.case_id}</h1>
 		<p class="text-neutral-700 dark:text-neutral-300">
-			{#if data.case.navn}{data.case.navn} · {/if}{data.case.enhed ?? '–'} · Adgang via sagen{assigned ? ' · tildelt et forløb' : ''}
+			{[data.case.navn, data.case.enhed ?? '–', 'Adgang via sagen', assigned ? 'tildelt et forløb' : null].filter(Boolean).join(' · ')}
 		</p>
 	</div>
 	{#if data.can_start && data.workflows.length}

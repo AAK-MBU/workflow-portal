@@ -104,7 +104,7 @@ export function runChip(run: RunLike): { kind: string; label: string } {
 
 /** What the run waits for, from its current step: "Afventer Skoleleder", "Fejlet hos PUF" … */
 export function runWaitText(run: RunLike): string {
-	if (run.status === 'completed') return runLabel(run);
+	if (run.status === 'completed') return '';
 	const name = run.current_step?.name;
 	if (!name) return RUN_LABELS[run.status] ?? run.status;
 	if (run.current_step?.status === 'failed') return `Fejlet hos ${name}`;
