@@ -30,14 +30,12 @@ def check(user: str) -> None:
     s_d1, d1 = b.post_json(f"{OV1}/data", {})
     s_d2, d2 = b.post_json(f"{OV2}/data", {})
     s_c, c = b.post_json(f"{OV1}/counts", {})
-    s_mc, mc = b.get_json("/bff/me/cases")
     s_adm, _, _ = b.request("GET", "/bff/admin/")
     total = lambda d: d.get("total") if isinstance(d, dict) else d  # noqa: E731
     print(
         f"{user}: me={s_me} roles={me.get('stored_roles') if isinstance(me, dict) else me} page={s_page} "
         f"data1={s_d1}/{total(d1)} data2={s_d2}/{total(d2)} counts={s_c} "
-        f"my_cases={s_mc}/{mc['cases']['total'] if isinstance(mc, dict) and 'cases' in mc else mc} "
-        f"assigned={len(mc['assigned']['runs']) if isinstance(mc, dict) and 'assigned' in mc else '-'} admin={s_adm}"
+        f"admin={s_adm}"
     )
 
 

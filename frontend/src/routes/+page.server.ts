@@ -1,13 +1,12 @@
-import { bffGet } from '$lib/bff';
-import type { MyCases } from '$lib/cases';
+import { redirect } from '@sveltejs/kit';
 
-// Mine sager (front page). Filters in the URL; the search text only in POST bodies (R9).
-export const load = async ({ fetch, url }) => {
-	const params = new URLSearchParams();
-	for (const key of ['enhed', 'run_status', 'page']) {
-		const v = url.searchParams.get(key);
-		if (v) params.set(key, v);
+// The front page is "Min side": the first overview the user can see. The query string goes along,
+// so a link to a run (/?run=<id>, e.g. from Spiff's messages) opens it there.
+export const load = async ({ parent, url }) => {
+	const { groups } = await parent();
+	for (const group of groups) {
+		const overview = group.overviews?.[0];
+		if (overview) redirect(307, `/group/${group.id}/overview/${overview.id}${url.search}`);
 	}
-	const qs = params.toString();
-	return { initial: await bffGet<MyCases>(fetch, `/bff/me/cases${qs ? `?${qs}` : ''}`), search: url.search };
+	return {};
 };

@@ -1,4 +1,4 @@
-"""Case page, one run (the run view) and "Mine sager" (front page).
+"""Case page and one run (the run view).
 
 | Route                                         | Role in the BFF     | API call                                  |
 |-----------------------------------------------|---------------------|-------------------------------------------|
@@ -11,16 +11,13 @@
 | GET  /bff/runs/{run}                          | logged in           | GET /api/v2/runs/{run}                    |
 | POST /bff/runs/{run}/actions                  | PROCESS_STEP_RUNNER | POST /api/v2/actions/execute              |
 | POST /bff/runs/{run}/steps/{step_run}/rerun   | PROCESS_STEP_RUNNER | POST /api/v2/step-runs/{id}/rerun         |
-| GET/POST /bff/me/cases                        | logged in           | GET /api/v2/cases + GET /api/v2/me/access |
-
-Search in Mine sager arrives in the POST body only (R9).
 """
 
 from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Literal, Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -32,7 +29,7 @@ from .auth import CurrentUser, UserRole, can_view, get_user, require_roles
 from .db import get_session
 from .models import ProcessOverviewGroup
 from .options import OptionsError, load_options
-from .overview import gather_limited, remember_workflow_types, step_cell, step_columns
+from .overview import remember_workflow_types, step_cell, step_columns
 from .routes import ActionRequest, execute_action
 
 log = logging.getLogger("app.cases")
@@ -40,7 +37,6 @@ log = logging.getLogger("app.cases")
 router = APIRouter(prefix="/bff")
 
 _SEGMENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\-]{0,127}$")
-ASSIGNED_LIMIT = 50
 CASE_RUNS_LIMIT = 100
 
 
@@ -248,86 +244,3 @@ async def start_workflow(
     _check_segment(case_system, "case system")
     _check_segment(case_id, "case")
     return await ApiClient(user.az_ident).start_workflow(case_system, case_id, req.workflow, req.formData)
-
-
-class MyCasesQuery(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    q: Optional[str] = Field(default=None, max_length=100)
-    enhed: Optional[str] = Field(default=None, max_length=200)
-    run_status: Optional[Literal["pending", "running", "completed", "failed", "cancelled"]] = None
-    page: int = Field(default=1, ge=1, le=100000)
-    size: int = Field(default=20, ge=1, le=100)
-
-
-async def _assigned_runs(client: ApiClient) -> dict:
-    """Runs the user sees only as a participant (no case access)."""
-    access = await client.me_access()
-    ids = [i for i in (access.get("participant_runs") or []) if isinstance(i, (int, str))] if isinstance(access, dict) else []
-    truncated = len(ids) > ASSIGNED_LIMIT
-    results = await gather_limited([client.run(i, action="get-assigned-run") for i in ids[:ASSIGNED_LIMIT]])
-    runs = []
-    for res in results:
-        if isinstance(res, UpstreamError) and res.status_code == 404:
-            continue  # access changed between the two calls
-        if isinstance(res, BaseException):
-            raise res
-        if not isinstance(res, dict):
-            continue
-        sources = ((res.get("access") or {}).get("sources")) or []
-        if "case" in sources:
-            continue
-        runs.append({k: v for k, v in res.items() if k != "steps"})
-    return {"runs": runs, "truncated": truncated}
-
-
-async def _my_cases(user: CurrentUser, query: MyCasesQuery) -> dict:
-    client = ApiClient(user.az_ident)
-    filters: dict[str, Any] = {
-        "q": (query.q or "").strip() or None,
-        "enhed": query.enhed,
-        "run_status": query.run_status,
-        "page": query.page,
-        "size": query.size,
-    }
-    page = await client.cases(to_params(filters))
-    items = []
-    for case in iter_items(page):
-        case = dict(case)
-        case["url"] = case_path(str(case.get("case_system")), str(case.get("case_id")))
-        items.append(case)
-    enheder = await client.facets("meta.enhed", [])
-    return {
-        "cases": {
-            "items": items,
-            "total": page.get("total", 0),
-            "page": page.get("page", query.page),
-            "size": page.get("size", query.size),
-            "pages": page.get("pages", 0),
-        },
-        "assigned": await _assigned_runs(client),
-        "enheder": sorted(
-            {str(f.get("value")) for f in enheder if isinstance(f, dict) and f.get("value")}
-            | {str(c.get("enhed")) for c in items if c.get("enhed")}
-        ),
-    }
-
-
-@router.get("/me/cases")
-async def my_cases_get(
-    enhed: Optional[str] = None,
-    run_status: Optional[str] = None,
-    page: int = 1,
-    size: int = 20,
-    user: CurrentUser = Depends(get_user),
-) -> dict:
-    """Without search; use POST with a JSON body to search (R9)."""
-    try:
-        query = MyCasesQuery(enhed=enhed, run_status=run_status, page=page, size=size)
-    except ValueError as exc:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid query") from exc
-    return await _my_cases(user, query)
-
-
-@router.post("/me/cases")
-async def my_cases_post(query: MyCasesQuery, user: CurrentUser = Depends(get_user)) -> dict:
-    return await _my_cases(user, query)

@@ -58,9 +58,3 @@ export type CasePage = {
 	truncated: boolean;
 	urls: { self: string; start: string | null; actions: string; page: string };
 };
-
-export type MyCases = {
-	cases: { items: CaseInfo[]; total: number; page: number; size: number; pages: number };
-	assigned: { runs: CaseRun[]; truncated: boolean };
-	enheder: string[];
-};

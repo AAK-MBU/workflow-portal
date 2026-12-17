@@ -1,8 +1,8 @@
 <script lang="ts">
 	/**
-	 * The run view: one run on its own, with facts and steps. Opened from
-	 * "Tildelte forløb" by users who are assigned to the run but have no access to the case.
-	 * The step popup and the form open on top of it.
+	 * The run view: one run on its own, with facts and steps. Opened with "Åbn workflow" in the
+	 * overview, from a row on the case page, or by a link (?run=<id>). Users who are only assigned
+	 * to the run see it here and not the case. The step popup and the form open on top of it.
 	 */
 	import { untrack } from 'svelte';
 	import { BffError, bffJson, errorMessage } from '$lib/api';

@@ -53,7 +53,6 @@ pov2-bff ──psycopg──> pov2-postgres (grupper, oversigter, app_user)
 | `GET /bff/runs/{run}` (ét forløb til forløbsvisningen) | `GET /api/v2/runs/{run}` |
 | `POST /bff/runs/{run}/actions` (`{ref, formData}`) | `POST /api/v2/actions/execute` |
 | `POST /bff/runs/{run}/steps/{step_run}/rerun` | `POST /api/v2/step-runs/{id}/rerun` |
-| `GET`/`POST /bff/me/cases` (søgning kun i POST-body) | `GET /api/v2/cases`, `GET /api/v2/me/access` og `GET /api/v2/runs/{id}` for tildelte runs |
 
 Alle URL'er, BFF'en returnerer, er relative. Fejl fra API'et giver 502 med
 `{"error": "upstream", "upstream_status": …}`. Undtagelser: 404 fra API'et giver 404
@@ -73,9 +72,8 @@ via facets), `metadata_columns` (`label`, `data`, `mask`, `is_copyable`, `is_sor
 
 ## Frontend
 
-- `/`: Mine sager (søgning, sider, enhed, status, barnets navn) og Tildelte forløb med sidste
-  tidsfrist og status. Et tildelt forløb åbner i forløbsvisningen, en modal med fakta og steps.
-  Den har sin egen adresse, `/?run=<id>`.
+- `/`: sender videre til "Min side", brugerens første oversigt. Adressen bevarer `?run=<id>`, så et
+  link til et forløb (fx fra Spiffs beskeder) åbner forløbsvisningen på "Min side".
 - `/group/{g}/overview/{o}`: oversigten (K1–K4). Fanerne er gruppens oversigter (fx "Alle workflow"
   og én pr. workflowtype). Hver række har knappen "Åbn workflow", der åbner forløbsvisningen,
   metadata-kolonnerne fra YAML (sags-id er et link til sagen, når brugeren har sagsadgang),
