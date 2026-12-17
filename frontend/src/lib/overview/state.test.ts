@@ -137,7 +137,7 @@ describe('filter merge (K1.8, K1.9, K1.12)', () => {
 	});
 });
 
-import { progressDots, stepKind } from './status';
+import { cellKind, fmtDateTime, progressDots, runLabel, stepKind, stepLabel } from './status';
 
 describe('Forløb dots', () => {
 	it('marks done, current and pending steps', () => {
@@ -147,3 +147,29 @@ describe('Forløb dots', () => {
 		expect(stepKind('completed')).toBe('success');
 	});
 });
+
+describe('outcome', () => {
+	const rejected = { label: 'Afvist', kind: 'negative' };
+	it('shows a negative outcome on a completed step as rejected', () => {
+		expect(cellKind({ status: 'completed', outcome: rejected })).toBe('rejected');
+		expect(cellKind({ status: 'completed', outcome: { label: 'Godkendt', kind: 'positive' } })).toBe('success');
+		expect(cellKind({ status: 'failed', outcome: rejected })).toBe('failed');
+		expect(stepLabel({ status: 'completed', outcome: rejected })).toBe('Afvist');
+		expect(stepLabel({ status: 'completed' })).toBe('Gennemført');
+	});
+	it('shows Afvist only for a completed run', () => {
+		expect(runLabel({ status: 'completed', outcome: rejected })).toBe('Afvist');
+		expect(runLabel({ status: 'completed', outcome: { label: 'Godkendt', kind: 'positive' } })).toBe('Gennemført');
+		expect(runLabel({ status: 'running', outcome: rejected })).toBe('Kører');
+	});
+});
+
+describe('fmtDateTime', () => {
+	it('reads a time without zone as UTC and shows Danish time', () => {
+		expect(fmtDateTime('2026-12-16T14:43:00')).toBe(fmtDateTime('2026-12-16T15:43:00+01:00'));
+		expect(fmtDateTime('2026-12-16T14:43:00')).toContain('15.43');
+		expect(fmtDateTime('2026-07-01T10:00:00Z')).toContain('12.00');
+		expect(fmtDateTime(null)).toBe('–');
+	});
+});
+

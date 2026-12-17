@@ -367,6 +367,7 @@ def step_cell(step: dict, user: CurrentUser, rerun_path) -> dict:
             "finished_at",
             "can_rerun",
             "failure",
+            "outcome",
             "icon",
         )
     }
@@ -397,6 +398,7 @@ _ROW_KEYS = (
     "case_id",
     "current_step",
     "step_counts",
+    "outcome",
 )
 
 

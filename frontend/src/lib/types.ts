@@ -16,6 +16,16 @@ export type ActionElement = {
 
 export type Failure = { code?: string | number | null; message?: string | null; occurred_at?: string | null } | null;
 
+/** What was decided in a step (API v2 ``outcome``); ``details`` are the fields the model shows. */
+export type StepOutcome = {
+	value: string;
+	label: string;
+	kind: 'positive' | 'negative' | 'neutral' | string;
+	by: string | null;
+	at: string | null;
+	details: { label: string; value: string }[];
+} | null;
+
 export type StepCell = {
 	id: number;
 	step_id: number;
@@ -26,6 +36,7 @@ export type StepCell = {
 	finished_at: string | null;
 	can_rerun: boolean | null;
 	failure: Failure;
+	outcome?: StepOutcome;
 	icon: string | null;
 	action_element: ActionElement | null;
 	rerun_url?: string;
@@ -49,6 +60,7 @@ export type Row = {
 	case_id: string | null;
 	current_step: CurrentStep;
 	step_counts: Record<string, number> | null;
+	outcome?: StepOutcome;
 	meta_cells: MetaCell[];
 	steps?: (StepCell | null)[];
 };

@@ -1,11 +1,13 @@
 <script lang="ts">
 	/** Mine sager: the user's cases (search, paging, Enhed and status) and "Tildelte forløb". */
-	import { replaceState } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
+	import { page as appPage } from '$app/state';
 	import { errorMessage, postJson } from '$lib/api';
 	import ErrorBanner from '$lib/ErrorBanner.svelte';
 	import RunProgress from '$lib/RunProgress.svelte';
 	import Pagination from '$lib/overview/Pagination.svelte';
-	import { RUN_LABELS, fmtDateTime } from '$lib/overview/status';
+	import { RUN_LABELS, fmtDateTime, runLabel } from '$lib/overview/status';
+	import RunModal from './RunModal.svelte';
 	import type { MyCases } from './types';
 
 	let { initial, search }: { initial: MyCases; search: string } = $props();
@@ -38,9 +40,11 @@
 		}, 300);
 	}
 
+	const listQuery = () => ({ q: qApplied || null, enhed: enhed || null, run_status: status || null, page, size: 20 });
+
 	let seq = 0;
 	$effect(() => {
-		const body = { q: qApplied || null, enhed: enhed || null, run_status: status || null, page, size: 20 };
+		const body = listQuery();
 		const url = new URL(window.location.href);
 		for (const [k, v] of [['enhed', enhed], ['run_status', status], ['page', page > 1 ? String(page) : '']]) {
 			if (v) url.searchParams.set(k, v);
@@ -57,6 +61,10 @@
 			first = false;
 			return; // the server load already fetched this state
 		}
+		fetchCases(body);
+	});
+
+	function fetchCases(body: Record<string, unknown>) {
 		const my = ++seq;
 		loading = true;
 		postJson<MyCases>('/bff/me/cases', body)
@@ -72,7 +80,26 @@
 			.finally(() => {
 				if (my === seq) loading = false;
 			});
-	});
+	}
+
+	// The run view's address is /?run=<id>, so it can be linked to and Back closes it.
+	const openRun = $derived(/^\d+$/.test(appPage.url.searchParams.get('run') ?? '') ? Number(appPage.url.searchParams.get('run')) : null);
+
+	function runHref(id: number | null): string {
+		const query = new URLSearchParams(appPage.url.searchParams);
+		for (const [k, v] of [['enhed', enhed], ['run_status', status], ['page', page > 1 ? String(page) : '']]) {
+			if (v) query.set(k, v);
+			else query.delete(k);
+		}
+		if (id === null) query.delete('run');
+		else query.set('run', String(id));
+		const qs = query.toString();
+		return qs ? `/?${qs}` : '/';
+	}
+
+	function closeRun() {
+		void goto(runHref(null), { noScroll: true, keepFocus: true });
+	}
 </script>
 
 <h1 class="mb-4 text-2xl font-bold">Mine sager</h1>
@@ -137,14 +164,10 @@
 					{#each result.assigned.runs as run (run.id)}
 						<tr class="border-t border-neutral-200 dark:border-neutral-800">
 							<td class="px-3 py-2">
-								{#if run.case_url}
-									<a class="font-medium text-violet-700 underline dark:text-violet-300" href={run.case_url}>{run.process_name ?? run.process_id}</a>
-								{:else}
-									{run.process_name ?? run.process_id}
-								{/if}
+								<a class="font-medium text-violet-700 underline dark:text-violet-300" href={runHref(run.id)} data-sveltekit-noscroll>{run.process_name ?? run.process_id}</a>
 							</td>
 							<td class="px-3 py-2">{(run.meta?.enhed as string) ?? '–'}</td>
-							<td class="px-3 py-2">{RUN_LABELS[run.status] ?? run.status}</td>
+							<td class="px-3 py-2">{runLabel(run)}</td>
 							<td class="px-3 py-2"><RunProgress current={run.current_step} status={run.status} /></td>
 						</tr>
 					{/each}
@@ -156,3 +179,7 @@
 		<p class="text-sm">Du har ingen tildelte forløb.</p>
 	{/if}
 </section>
+
+{#if openRun !== null}
+	<RunModal runId={openRun} onclose={closeRun} onchanged={() => fetchCases(listQuery())} />
+{/if}

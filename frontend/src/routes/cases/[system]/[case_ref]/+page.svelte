@@ -16,7 +16,7 @@
 	import StepCellView from '$lib/overview/StepCellView.svelte';
 	import Spinner from '$lib/ui/Spinner.svelte';
 	import { showToast } from '$lib/toast.svelte';
-	import { RUN_LABELS, fmtDateTime } from '$lib/overview/status';
+	import { fmtDateTime, runLabel } from '$lib/overview/status';
 
 	let { data } = $props();
 
@@ -108,7 +108,7 @@
 							{#each group.runs as run (run.id)}
 								<tr class="hover:bg-neutral-100 dark:hover:bg-gray-800">
 									<td class="meta sticky-col px-3 py-3 text-sm">
-										<div class="font-medium">{RUN_LABELS[run.status] ?? run.status}</div>
+										<div class="font-medium">{runLabel(run)}</div>
 										<div class="text-xs text-neutral-600 dark:text-neutral-400">Oprettet {fmtDateTime(run.created_at)}</div>
 										<div class="mt-1"><RunProgress current={run.current_step} status={run.status} /></div>
 									</td>

@@ -1,4 +1,4 @@
-import type { CurrentStep, StepCell, StepColumn } from '../types';
+import type { CurrentStep, StepCell, StepColumn, StepOutcome } from '../types';
 
 export type CaseInfo = {
 	case_system: string;
@@ -21,13 +21,17 @@ export type CaseRun = {
 	finished_at: string | null;
 	created_at: string | null;
 	current_step: CurrentStep;
+	/** Completed run: the outcome of its latest step with one. */
+	outcome?: StepOutcome;
 	meta?: Record<string, unknown>;
 	case_system?: string | null;
 	case_id?: string | null;
-	case_url?: string;
 	/** Case page only: aligned to the group's step columns (null = run lacks that step). */
 	steps?: (StepCell | null)[];
 };
+
+/** One run with its steps, opened without the case page. */
+export type RunView = { run: Omit<CaseRun, 'steps'> & { steps: StepCell[] }; urls: { actions: string } };
 
 export type WorkflowType = { key: string; label: string; process_id: number };
 

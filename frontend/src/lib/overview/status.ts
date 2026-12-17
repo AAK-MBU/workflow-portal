@@ -20,8 +20,17 @@ export function stepKind(status: string | null | undefined): string {
 	}
 }
 
+type HasOutcome = { status: string | null | undefined; outcome?: { label?: string; kind?: string } | null };
+
+/** A completed step whose outcome is negative (e.g. Afvist) shows as rejected, not as done. */
+export function cellKind(step: HasOutcome): string {
+	const kind = stepKind(step.status);
+	return kind === 'success' && step.outcome?.kind === 'negative' ? 'rejected' : kind;
+}
+
 export const STEP_LABELS: Record<string, string> = {
 	success: 'Gennemført',
+	rejected: 'Afvist',
 	failed: 'Fejlet',
 	action_required: 'Kræver handling',
 	running: 'Kører',
@@ -31,6 +40,7 @@ export const STEP_LABELS: Record<string, string> = {
 
 export const STEP_BG: Record<string, string> = {
 	success: 'bg-green-700',
+	rejected: 'bg-rose-700',
 	failed: 'bg-rose-700',
 	action_required: 'bg-orange-600',
 	running: 'bg-blue-700',
@@ -40,6 +50,7 @@ export const STEP_BG: Record<string, string> = {
 
 export const STEP_BORDER: Record<string, string> = {
 	success: 'border-green-700',
+	rejected: 'border-rose-700',
 	failed: 'border-rose-700',
 	action_required: 'border-orange-600',
 	running: 'border-blue-700',
@@ -54,6 +65,17 @@ export const RUN_LABELS: Record<string, string> = {
 	failed: 'Fejlet',
 	cancelled: 'Annulleret'
 };
+
+/** The step's label: its outcome (Godkendt, Afvist …) when it has one, else its status. */
+export function stepLabel(step: HasOutcome): string {
+	return step.outcome?.label || STEP_LABELS[cellKind(step)];
+}
+
+/** The run's label: a completed run with a negative outcome shows it (Afvist), else its status. */
+export function runLabel(run: { status: string; outcome?: { label?: string; kind?: string } | null }): string {
+	if (run.status === 'completed' && run.outcome?.kind === 'negative' && run.outcome.label) return run.outcome.label;
+	return RUN_LABELS[run.status] ?? run.status;
+}
 
 export const TONE_DOT: Record<string, string> = {
 	failed: 'bg-rose-700',
@@ -80,9 +102,12 @@ export function progressDots(current: { index: number; total: number; status: st
 	});
 }
 
+/** Danish time. The API sends UTC, often without a zone (``2026-12-16T14:43:00``), so a
+ * time without one is read as UTC, the same on the server and in the browser. */
 export function fmtDateTime(iso: string | null | undefined): string {
 	if (!iso) return '–';
-	const d = new Date(iso);
+	const utc = /[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`;
+	const d = new Date(utc);
 	if (Number.isNaN(d.getTime())) return '–';
-	return d.toLocaleString('da-DK', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+	return d.toLocaleString('da-DK', { timeZone: 'Europe/Copenhagen', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
