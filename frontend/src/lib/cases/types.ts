@@ -5,6 +5,7 @@ export type CaseInfo = {
 	case_id: string;
 	case_number: string | null;
 	enhed: string | null;
+	navn?: string | null;
 	run_count?: number;
 	latest_status?: string | null;
 	latest_run_at?: string | null;
@@ -23,6 +24,9 @@ export type CaseRun = {
 	current_step: CurrentStep;
 	/** Completed run: the outcome of its latest step with one. */
 	outcome?: StepOutcome;
+	deadline?: string | null;
+	overdue?: boolean;
+	access?: { sources: string[] };
 	meta?: Record<string, unknown>;
 	case_system?: string | null;
 	case_id?: string | null;

@@ -111,11 +111,11 @@ ActionResponse er én af tre former:
 
 ## 7. Typer
 
-- **RunRow:** `id`, `process_id`, `process_name`, `entity_id`, `entity_name`, `status`, `started_at`, `finished_at`, `created_at`, `meta`, `case_system`, `case_id`, `step_counts`, `current_step: {index, total, name, status} | null`, `outcome: StepOutcome | null` (kun på gennemførte runs: udfaldet af det seneste step med et) og `access: {sources: ["case"|"participant"]}`.
+- **RunRow:** `id`, `process_id`, `process_name`, `entity_id`, `entity_name`, `status`, `started_at`, `finished_at`, `created_at`, `meta`, `case_system`, `case_id`, `step_counts`, `current_step: {index, total, name, status} | null`, `outcome: StepOutcome | null` (kun på gennemførte runs: udfaldet af det seneste step med et), `deadline` (sidste tidsfrist blandt steps, dato), `overdue` (et ventende step har overskredet sin frist) og `access: {sources: ["case"|"participant"]}`.
 - **RunWithSteps:** RunRow plus `steps: [Step]`.
-- **Step:** v1's step-run-felter (`id`, `step_id`, `step_index`, `name`, `status`, `started_at`, `finished_at`, `can_rerun`, `failure`) plus `outcome: StepOutcome | null`, `icon` og `action_element`.
+- **Step:** v1's step-run-felter (`id`, `step_id`, `step_index`, `name`, `status`, `started_at`, `finished_at`, `can_rerun`, `failure`) plus `outcome: StepOutcome | null`, `due_date` (steppets tidsfrist, dato), `overdue`, `icon` og `action_element`.
 - **StepOutcome:** `{value, label, kind: "positive"|"negative"|"neutral", by, at, details: [{label, value}]}`. Sættes, når en opgave sendes, hvis opgavens uiSchema har `ui:outcome`. Nulstilles ved genstart.
-- **Case:** `case_system`, `case_id`, `case_number`, `enhed`, `run_count`, `latest_status`, `latest_run_at`.
+- **Case:** `case_system`, `case_id`, `case_number`, `enhed`, `navn` (sagens primære part, barnet), `run_count`, `latest_status`, `latest_run_at`.
 - **WorkflowType:** `key`, `label`, `process_id`.
 - **Enheden** står i `meta.enhed` på runs. Den kopieres fra sagen, når et run startes.
 
@@ -135,3 +135,11 @@ Punkterne præciserer kontrakten, hvor den ikke sagde noget. Ingen af dem ændre
 - **Validering ved "Send":** API'et validerer `formData` mod det skema, Spiff gav, da opgaven blev åbnet (aldrig et skema fra klienten), som RJSF 6.5 med ajv8 i Spiff Arena plus Spiffs egne regler (obligatorisk boolean, `minimumDate`/`maximumDate`, `date-range`, `numeric-range`). Ugyldige data giver et nyt `view` med brugerens `formData` og **alle** fejl i `extraErrors`, nøglet på feltsti; data sendes ikke til Spiff. Tekster fra `errorMessage` i skemaet bruges ordret, ellers danske standardtekster. Felter med `""` regnes for tomme, som i RJSF. Afviser Spiff alligevel data, kommer Spiffs ene tekst i `extraErrors.__errors`. Fejler procesinstansen i Spiff ved afsendelsen, svares `close` med en besked om, at workflowet fejlede, og steppet får status `failed` med fejlen i `action_element.error` (`step_failed`).
 - **Statussynkronisering (midlertidig):** når en task sendes, sætter API'et steppet til `completed` og næste step med en Spiff-task til `action_required`. Start af et workflow sætter første step med en Spiff-task til `action_required`. Hvordan status skal gå fra Spiff til API'et, er ikke besluttet.
 - **Godkendelse:** kun ES256 accepteres. Mangler API'et BFF'ens offentlige nøgle, svares 401.
+
+## 9. Tidsfrister, "Mine opgaver" og dokumenter
+
+- **Tidsfrist pr. deltager:** et step med `meta.due_from_start_field` får datoen i det felt i startformularen som tidsfrist. Et ventende step (`action_required` eller `running`) med en frist før i dag (dansk tid) er `overdue`.
+- **Filtre:** `overdue` (`true`/`false`) og `my_tasks` (`true`: et ventende step er tildelt en af brugerens principaler) i alle runs-lister, tællinger og facetter. `order_by=deadline` sorterer på sidste tidsfrist.
+- **`GET /api/v2/cases/{case_system}/{case_id}/documents`:** `{"documents": [{id, title, date}]}`. Kræver sagsadgang (ellers 404). Eksempeldata med `SBSYS_CLIENT=testdata`; 501, til SBSYS-klienten kan liste dokumenter.
+- **Dokumenter i startformularen:** et felt med `ui:widget: "sbsys-documents"` er en liste af dokument-id'er. API'et afviser id'er, der ikke ligger på sagen (422), og sender kun id'erne til Spiff.
+

@@ -7,7 +7,9 @@
 	import { untrack } from 'svelte';
 	import '../forms.css';
 	import ObjectField from './ObjectField.svelte';
-	import { setFormContext } from './context';
+	import type { Component } from 'svelte';
+	import { setFormContext, type WidgetProps } from './context';
+	import { registerWidget } from '../core/ui';
 	import { applyDefaults, fillNullFields, unknownRequiredFields, walkFields } from '../core/submit';
 	import { omitExtraData } from '../core/omit';
 	import { assocIn, deepEqual, isObject, type ErrorSchema, type Json, type Schema, type UiSchema } from '../core/utils';
@@ -18,9 +20,14 @@
 		formData?: Json;
 		extraErrors?: ErrorSchema;
 		disabled?: boolean;
+		/** Host-rendered widgets by `ui:widget` name (e.g. a document picker). */
+		widgets?: Record<string, Component<WidgetProps>>;
 	}
 
-	let { schema, uiSchema = {}, formData = $bindable({}), extraErrors = undefined, disabled = false }: Props = $props();
+	let { schema, uiSchema = {}, formData = $bindable({}), extraErrors = undefined, disabled = false, widgets = {} }: Props = $props();
+
+	// svelte-ignore state_referenced_locally
+	for (const name of Object.keys(widgets)) registerWidget(name);
 
 	const idPrefix = $props.id();
 
@@ -65,6 +72,9 @@
 		},
 		get rootUi() {
 			return uiSchema ?? {};
+		},
+		get widgets() {
+			return widgets;
 		},
 		setValue
 	});

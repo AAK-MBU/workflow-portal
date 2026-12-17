@@ -35,7 +35,7 @@ from pydantic import (
 RunStatus = Literal["pending", "running", "completed", "failed", "cancelled"]
 StepField = Literal["status", "started_at", "finished_at"]
 PeriodField = Literal["created", "started", "finished"]
-Tone = Literal["failed", "action_required", "success", "neutral"]
+Tone = Literal["failed", "action_required", "success", "neutral", "ongoing", "overdue", "mine"]
 
 # RunFilters keys a configured query may set (contract section 3).
 QUERY_KEYS = {
@@ -49,7 +49,11 @@ QUERY_KEYS = {
     "started_before",
     "finished_after",
     "finished_before",
+    "overdue",
+    "my_tasks",
 }
+# Keys whose value is true/false.
+BOOL_QUERY_KEYS = {"overdue", "my_tasks"}
 
 
 def _check_query(value: dict[str, Any]) -> dict[str, Any]:
@@ -57,6 +61,10 @@ def _check_query(value: dict[str, Any]) -> dict[str, Any]:
     if unknown:
         raise ValueError(f"unknown query key(s) {unknown}; allowed: {sorted(QUERY_KEYS)}")
     for key, v in value.items():
+        if key in BOOL_QUERY_KEYS:
+            if not isinstance(v, bool):
+                raise ValueError(f"{key}: value must be true or false")
+            continue
         if isinstance(v, list):
             if not all(isinstance(x, (str, int)) and not isinstance(x, bool) for x in v):
                 raise ValueError(f"{key}: list values must be strings")

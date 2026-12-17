@@ -4,9 +4,8 @@
 	import { page as appPage } from '$app/state';
 	import { errorMessage, postJson } from '$lib/api';
 	import ErrorBanner from '$lib/ErrorBanner.svelte';
-	import RunProgress from '$lib/RunProgress.svelte';
 	import Pagination from '$lib/overview/Pagination.svelte';
-	import { RUN_LABELS, fmtDateTime, runLabel } from '$lib/overview/status';
+	import { RUN_LABELS, fmtDate, fmtDateTime, runChip, runWaitText } from '$lib/overview/status';
 	import RunModal from './RunModal.svelte';
 	import type { MyCases } from './types';
 
@@ -127,6 +126,7 @@
 			<thead class="bg-gray-200 text-xs dark:bg-gray-800">
 				<tr>
 					<th class="px-3 py-2 font-medium">Sag</th>
+					<th class="px-3 py-2 font-medium">Navn</th>
 					<th class="px-3 py-2 font-medium">Enhed</th>
 					<th class="px-3 py-2 font-medium">Forløb</th>
 					<th class="px-3 py-2 font-medium">Seneste status</th>
@@ -137,13 +137,14 @@
 				{#each result.cases.items as c (c.case_system + '/' + c.case_id)}
 					<tr class="border-t border-neutral-200 hover:bg-neutral-100 dark:border-neutral-800 dark:hover:bg-gray-800">
 						<td class="px-3 py-2"><a class="font-medium text-violet-700 underline dark:text-violet-300" href={c.url}>{c.case_number ?? c.case_id}</a></td>
+						<td class="px-3 py-2">{c.navn ?? '–'}</td>
 						<td class="px-3 py-2">{c.enhed ?? '–'}</td>
 						<td class="px-3 py-2 tabular-nums">{c.run_count ?? 0}</td>
 						<td class="px-3 py-2">{c.latest_status ? (RUN_LABELS[c.latest_status] ?? c.latest_status) : '–'}</td>
 						<td class="px-3 py-2">{fmtDateTime(c.latest_run_at)}</td>
 					</tr>
 				{:else}
-					<tr><td colspan="5" class="px-3 py-8 text-center">Ingen sager matcher.</td></tr>
+					<tr><td colspan="6" class="px-3 py-8 text-center">Ingen sager matcher.</td></tr>
 				{/each}
 			</tbody>
 		</table>
@@ -158,7 +159,7 @@
 		<div class="overflow-x-auto rounded-md border border-neutral-300 dark:border-neutral-800">
 			<table class="w-full text-left text-sm">
 				<thead class="bg-gray-200 text-xs dark:bg-gray-800">
-					<tr><th class="px-3 py-2 font-medium">Workflow</th><th class="px-3 py-2 font-medium">Enhed</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Forløb</th></tr>
+					<tr><th class="px-3 py-2 font-medium">Workflow</th><th class="px-3 py-2 font-medium">Navn</th><th class="px-3 py-2 font-medium">Enhed</th><th class="px-3 py-2 font-medium">Sidste tidsfrist</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Forløb</th></tr>
 				</thead>
 				<tbody>
 					{#each result.assigned.runs as run (run.id)}
@@ -166,9 +167,11 @@
 							<td class="px-3 py-2">
 								<a class="font-medium text-violet-700 underline dark:text-violet-300" href={runHref(run.id)} data-sveltekit-noscroll>{run.process_name ?? run.process_id}</a>
 							</td>
+							<td class="px-3 py-2">{(run.meta?.navn as string) ?? '–'}</td>
 							<td class="px-3 py-2">{(run.meta?.enhed as string) ?? '–'}</td>
-							<td class="px-3 py-2">{runLabel(run)}</td>
-							<td class="px-3 py-2"><RunProgress current={run.current_step} status={run.status} /></td>
+							<td class="px-3 py-2 whitespace-nowrap {run.overdue ? 'font-semibold text-orange-700 dark:text-orange-300' : ''}">{fmtDate(run.deadline)}</td>
+							<td class="px-3 py-2">{runChip(run).label}</td>
+							<td class="px-3 py-2">{runWaitText(run)}</td>
 						</tr>
 					{/each}
 				</tbody>

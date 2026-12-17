@@ -46,6 +46,7 @@ pov2-bff ──psycopg──> pov2-postgres (grupper, oversigter, app_user)
 | `POST …/actions` (`{ref, formData}`) | `POST /api/v2/actions/execute` |
 | `GET /bff/cases/{system}/{case_ref}` | `PUT /api/v2/cases/{system}/{case_ref}`, derefter `GET /api/v2/runs/?case_system=&case_id=&size=100` (runs med steps, grupperet pr. workflowtype) |
 | `GET /bff/cases/{system}/{case_id}/workflows/{workflow}/start-form` | `GET /api/v2/cases/{system}/{case_id}/workflows/{workflow}/start-form` |
+| `GET /bff/cases/{system}/{case_id}/documents` (dokumentvælgeren i startformularen) | `GET /api/v2/cases/{system}/{case_id}/documents` |
 | `POST /bff/cases/{system}/{case_id}/workflows` (`{workflow, formData?}`; 422 med `extraErrors` ved ugyldig startformular) | `POST /api/v2/cases/{system}/{case_id}/runs` |
 | `POST /bff/cases/{system}/{case_id}/actions` (`{ref, formData}`) | `POST /api/v2/actions/execute` |
 | `POST /bff/cases/{system}/{case_id}/runs/{step_run}/rerun` | `POST /api/v2/step-runs/{id}/rerun` |
@@ -72,18 +73,28 @@ via facets), `metadata_columns` (`label`, `data`, `mask`, `is_copyable`, `is_sor
 
 ## Frontend
 
-- Et step med et udfald viser det: "Godkendt" eller "Afvist" i stedet for "Gennemført", hvem og hvornår, og de felter, modellen har valgt, i popup'en. Et afvist step har rød markering, og et gennemført forløb med et afvist step hedder "Afvist". Tider vises i dansk tid.
-- `/`: Mine sager (søgning, sider, enhed, status) og Tildelte forløb. Et tildelt forløb åbner i
-  forløbsvisningen, en modal med fakta og steps. Den har sin egen adresse, `/?run=<id>`.
-- `/cases/{system}/{case_ref}`: sagen, runs pr. workflowtype med de samme step-cirkler,
-  step-popup og views som oversigten, startknapper og "Se i oversigten", når en oversigt med
-  netop den workflowtype findes.
-- `/group/{g}` og `/group/{g}/overview/{o}`: oversigten (K1–K4).
+- `/`: Mine sager (søgning, sider, enhed, status, barnets navn) og Tildelte forløb med sidste
+  tidsfrist og status. Et tildelt forløb åbner i forløbsvisningen, en modal med fakta og steps.
+  Den har sin egen adresse, `/?run=<id>`.
+- `/group/{g}/overview/{o}`: oversigten (K1–K4). Fanerne er gruppens oversigter (fx "Alle workflow"
+  og én pr. workflowtype). Hver række har knappen "Åbn workflow", der åbner forløbsvisningen,
+  metadata-kolonnerne fra YAML (sags-id er et link til sagen, når brugeren har sagsadgang),
+  "Sidste tidsfrist" (kan sorteres) og "Status" ("I gang", "Tidsfrist overskredet", "Fejlet",
+  "Gennemført" eller "Afvist" og hvad forløbet afventer). Hurtigfiltrene er konfiguration; seedet
+  har I gang, Tidsfrist overskredet, Fejlet, Gennemført og Mine opgaver (`overdue`, `my_tasks`).
+- `/cases/{system}/{case_ref}`: sagen med barnets navn og enhed og alle forløb i én tabel
+  (Workflow, Startet, Sidste tidsfrist, Status, Forløb) med hurtigfiltre. En række åbner
+  forløbsvisningen. "Start nyt flow" vælger flowtype og viser dens startformular.
+- Steps: et ventende step er "I gang" (blå) eller "Tidsfrist overskredet" (orange); et step med et
+  udfald viser det ("Godkendt", "Afvist" i rødt). Popup'en viser hvem, hvornår og de felter, modellen
+  har valgt. Tider vises i dansk tid, tidsfrister som datoer.
+- Startformularer: et felt med `ui:widget: "sbsys-documents"` er dokumentvælgeren. Den lister sagens
+  dokumenter via BFF'en (i dag eksempeldata, senere SBSYS) og sender kun dokumenternes id'er.
 - Komponenterne ligger i `frontend/src/lib`. Tilstandslogikken (URL, sortering, filtre) er i
   `src/lib/overview/state.ts`, knapper og views i `src/lib/actions/`.
 - `src/lib/forms/` er en pladsholder med samme grænseflade som formularbiblioteket
-  (`JsonForm.svelte` med `{schema, uiSchema, formData (bindable), extraErrors, disabled}` og
-  `toSubmitData(schema, uiSchema, formData)`).
+  (`JsonForm.svelte` med `{schema, uiSchema, formData (bindable), extraErrors, disabled, widgets}`
+  og `toSubmitData(schema, uiSchema, formData)`). `widgets` er værtens egne feltyper pr. `ui:widget`.
 
 ## Images
 

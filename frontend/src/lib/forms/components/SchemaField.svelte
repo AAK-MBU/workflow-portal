@@ -217,6 +217,9 @@
 					<option value={String(i)} selected={i === selectedIndex} disabled={c.disabled}>{c.label}</option>
 				{/each}
 			</select>
+		{:else if info.display === 'custom' && info.widget && ctx.widgets[info.widget]}
+			{@const Widget = ctx.widgets[info.widget]}
+			<Widget {id} schema={resolved} {value} disabled={isDisabled} readonly={isReadonly} {invalid} {describedBy} onchange={change} />
 		{:else if info.display === 'textarea'}
 			<textarea
 				{id}

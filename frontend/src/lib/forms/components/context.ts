@@ -1,10 +1,23 @@
-import { getContext, setContext } from 'svelte';
-import type { Json, UiSchema } from '../core/utils';
+import { getContext, setContext, type Component } from 'svelte';
+import type { Json, Schema, UiSchema } from '../core/utils';
+
+/** Props for a host widget (JsonForm `widgets`). `onchange(undefined)` clears the value. */
+export interface WidgetProps {
+	id: string;
+	schema: Schema;
+	value: Json;
+	disabled: boolean;
+	readonly: boolean;
+	invalid: boolean;
+	describedBy?: string;
+	onchange: (value: Json) => void;
+}
 
 export interface FormContext {
 	readonly idPrefix: string;
 	readonly disabled: boolean;
 	readonly rootUi: UiSchema;
+	readonly widgets: Record<string, Component<WidgetProps>>;
 	setValue(path: string[], value: Json): void;
 }
 

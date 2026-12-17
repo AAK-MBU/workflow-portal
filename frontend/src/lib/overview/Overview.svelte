@@ -9,6 +9,7 @@
 	import { postJson, errorMessage, BffError } from '$lib/api';
 	import { ActionController } from '$lib/actions/controller.svelte';
 	import ViewModal from '$lib/actions/ViewModal.svelte';
+	import RunModal from '$lib/cases/RunModal.svelte';
 	import { closePopovers } from '$lib/actions/popovers';
 	import ErrorBanner from '$lib/ErrorBanner.svelte';
 	import type { DataPage, FacetOption, OverviewConfig } from '$lib/types';
@@ -42,6 +43,7 @@
 	// svelte-ignore state_referenced_locally
 	let ui = $state<UiState>(parseUrl(new URLSearchParams(initialSearch), dims));
 	let searchInput = $state('');
+	let openRun = $state<number | null>(null);
 	let data = $state<DataPage | null>(null);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
@@ -343,7 +345,7 @@
 
 	{#if data}
 		<div class:opacity-60={loading} class="transition-opacity">
-			<OverviewTable {data} {config} {ui} onstate={update} {controller} onReload={reload} {onClearAll} {filtered} />
+			<OverviewTable {data} {config} {ui} onstate={update} {controller} onReload={reload} {onClearAll} onOpenRun={(id) => (openRun = id)} {filtered} />
 			<Pagination total={data.total} size={data.size} page={ui.page} onpage={(p) => update({ ...ui, page: p })} />
 		</div>
 	{:else if loading}
@@ -352,3 +354,6 @@
 </section>
 
 <ViewModal {controller} />
+{#if openRun !== null}
+	<RunModal runId={openRun} onclose={() => (openRun = null)} onchanged={() => reload()} />
+{/if}

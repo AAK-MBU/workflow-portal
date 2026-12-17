@@ -1,129 +1,216 @@
 # Seed for the BFF's config DB (loaded when there are no groups).
 # Workflow types are referenced by name and resolved via the API's facets
 # (GET /api/v2/runs/facets?field=process_id), so the seed does not depend on
-# the ids the API seed happens to use. Use `- id: <process id>` to pin an id.
+# the ids the API seed happens to use. A name the API does not know is skipped.
+# Every overview has the fixed columns "Åbn workflow", "Sidste tidsfrist" and "Status".
 groups:
   - label: Skoleadministration
     published: true
     overviews:
+      - label: Alle workflow
+        published: true
+        options: |-
+          processes:
+            - name: Sprog+
+            - name: Statusbeskrivelse
+            - name: Sprog-plus
+            - name: Godkendelsesflow
+          metadata_columns:
+            - label: Sags-id
+              data: entity_id
+              is_sortable: true
+            - label: Navn
+              data: meta.navn
+              is_sortable: true
+            - label: Enhed
+              data: meta.enhed
+              is_sortable: true
+          data:
+            title: Alle workflow
+            page_size: 20
+          quick_filters:
+            - label: I gang
+              tone: ongoing
+              query:
+                run_status: running
+                overdue: false
+            - label: Tidsfrist overskredet
+              tone: overdue
+              query:
+                overdue: true
+            - label: Fejlet
+              tone: failed
+              query:
+                run_status: failed
+            - label: Gennemført
+              tone: success
+              query:
+                run_status: completed
+            - label: Mine opgaver
+              tone: mine
+              query:
+                my_tasks: true
+          search:
+            title: Søg i sags-id, navn og enhed
+            minimum_search_query_length: 3
+          sort:
+            step_fields: [status, started_at, finished_at]
+          dimension_filters:
+            - type: process
+              label: Workflow
+            - type: meta
+              label: Enhed
+              data: meta.enhed
+              searchable: true
+              options_from: values
+      - label: Sprog+
+        published: true
+        options: |-
+          processes:
+            - name: Sprog+
+          metadata_columns:
+            - label: Sags-id
+              data: entity_id
+              is_sortable: true
+            - label: Navn
+              data: meta.navn
+              is_sortable: true
+            - label: Enhed
+              data: meta.enhed
+              is_sortable: true
+          data:
+            title: Sprog+
+            page_size: 20
+          quick_filters:
+            - label: I gang
+              tone: ongoing
+              query:
+                run_status: running
+                overdue: false
+            - label: Tidsfrist overskredet
+              tone: overdue
+              query:
+                overdue: true
+            - label: Fejlet
+              tone: failed
+              query:
+                run_status: failed
+            - label: Gennemført
+              tone: success
+              query:
+                run_status: completed
+            - label: Mine opgaver
+              tone: mine
+              query:
+                my_tasks: true
+          search:
+            title: Søg i sags-id, navn og enhed
+            minimum_search_query_length: 3
+          sort:
+            step_fields: [status, started_at, finished_at]
+          dimension_filters:
+            - type: meta
+              label: Enhed
+              data: meta.enhed
+              searchable: true
+              options_from: values
+      - label: Statusbeskrivelse
+        published: true
+        options: |-
+          processes:
+            - name: Statusbeskrivelse
+          metadata_columns:
+            - label: Sags-id
+              data: entity_id
+              is_sortable: true
+            - label: Navn
+              data: meta.navn
+              is_sortable: true
+            - label: Enhed
+              data: meta.enhed
+              is_sortable: true
+          data:
+            title: Statusbeskrivelse
+            page_size: 20
+          quick_filters:
+            - label: I gang
+              tone: ongoing
+              query:
+                run_status: running
+                overdue: false
+            - label: Tidsfrist overskredet
+              tone: overdue
+              query:
+                overdue: true
+            - label: Fejlet
+              tone: failed
+              query:
+                run_status: failed
+            - label: Gennemført
+              tone: success
+              query:
+                run_status: completed
+            - label: Mine opgaver
+              tone: mine
+              query:
+                my_tasks: true
+          search:
+            title: Søg i sags-id, navn og enhed
+            minimum_search_query_length: 3
+          sort:
+            step_fields: [status, started_at, finished_at]
+          dimension_filters:
+            - type: meta
+              label: Enhed
+              data: meta.enhed
+              searchable: true
+              options_from: values
       - label: Godkendelsesflow
         published: true
         options: |-
           processes:
             - name: Godkendelsesflow
           metadata_columns:
-            - label: Elev
-              data: meta.cpr
-              mask:
-                search: '/\d{4}$/'
-                replace: 'xxxx'
-              is_copyable: true
+            - label: Sags-id
+              data: entity_id
               is_sortable: true
             - label: Navn
-              data: meta.name
+              data: meta.navn
               is_sortable: true
             - label: Enhed
               data: meta.enhed
               is_sortable: true
           data:
             title: Godkendelsesflow
-            page_size: 10
+            page_size: 20
           quick_filters:
-            - label: Fejlet
-              tone: failed
-              query:
-                run_status: failed
-            - label: Kræver handling
-              tone: action_required
-              query:
-                step_status: action_required
-            - label: Kører
-              tone: neutral
+            - label: I gang
+              tone: ongoing
               query:
                 run_status: running
-            - label: Gennemført
-              tone: success
+                overdue: false
+            - label: Tidsfrist overskredet
+              tone: overdue
               query:
-                run_status: completed
-          presets:
-            - role: ROLE_ADMIN
-              default_query: {}
-              quick_filters:
-                - label: Fejlet
-                  tone: failed
-                  query:
-                    run_status: failed
-                - label: Kræver handling
-                  tone: action_required
-                  query:
-                    step_status: action_required
-                - label: Annulleret
-                  tone: neutral
-                  query:
-                    run_status: cancelled
-          search:
-            title: Søg i elev, navn og metadata
-            minimum_search_query_length: 3
-          sort:
-            step_fields: [status, started_at, finished_at]
-          filter:
-            title: Tilpas filter
-            sections:
-              - type: status
-                options: [pending, running, completed, failed, cancelled]
-              - type: period
-                fields: [created, started, finished]
-            failed_at: true
-      - label: Alle workflows
-        published: true
-        options: |-
-          processes:
-            - name: Godkendelsesflow
-            - name: Sprog-plus
-          metadata_columns:
-            - label: Elev
-              data: meta.cpr
-              mask:
-                search: '/\d{4}$/'
-                replace: 'xxxx'
-              is_copyable: true
-              is_sortable: true
-            - label: Navn
-              data: meta.name
-              is_sortable: true
-            - label: Enhed
-              data: meta.enhed
-              is_sortable: true
-          data:
-            title: Alle workflows
-            page_size: 10
-          quick_filters:
+                overdue: true
             - label: Fejlet
               tone: failed
               query:
                 run_status: failed
-            - label: Kræver handling
-              tone: action_required
-              query:
-                step_status: action_required
             - label: Gennemført
               tone: success
               query:
                 run_status: completed
+            - label: Mine opgaver
+              tone: mine
+              query:
+                my_tasks: true
           search:
-            title: Søg i elev, navn, enhed og metadata
+            title: Søg i sags-id, navn og enhed
             minimum_search_query_length: 3
           sort:
             step_fields: [status, started_at, finished_at]
-          filter:
-            title: Tilpas filter
-            sections:
-              - type: status
-              - type: period
-            failed_at: true
           dimension_filters:
-            - type: process
-              label: Workflow
             - type: meta
               label: Enhed
               data: meta.enhed

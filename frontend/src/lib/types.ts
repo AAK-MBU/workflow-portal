@@ -37,6 +37,8 @@ export type StepCell = {
 	can_rerun: boolean | null;
 	failure: Failure;
 	outcome?: StepOutcome;
+	due_date?: string | null;
+	overdue?: boolean;
 	icon: string | null;
 	action_element: ActionElement | null;
 	rerun_url?: string;
@@ -61,6 +63,9 @@ export type Row = {
 	current_step: CurrentStep;
 	step_counts: Record<string, number> | null;
 	outcome?: StepOutcome;
+	deadline?: string | null;
+	overdue?: boolean;
+	case_url?: string;
 	meta_cells: MetaCell[];
 	steps?: (StepCell | null)[];
 };
